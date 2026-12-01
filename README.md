@@ -1,4 +1,4 @@
-# Hidden Data in AI Model Weights
+# Steganography Methods applied to AI models
 
 A small, educational demonstration of **model-weight steganography**: hiding data inside the weights of a
 trained neural network, and the defenses that remove it. Built for a University of Pavia *Foundations of
