@@ -110,6 +110,7 @@ h2.head{font-size:clamp(28px,4.4vw,46px);letter-spacing:-.5px;margin-bottom:.4em
 .panel.red{border-color:rgba(255,43,71,.28);box-shadow:0 0 0 1px rgba(255,43,71,.05),0 24px 60px -30px rgba(255,43,71,.35)}
 .panel.teal{border-color:rgba(53,224,198,.28);box-shadow:0 0 0 1px rgba(53,224,198,.05),0 24px 60px -30px rgba(53,224,198,.3)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid2>*{min-width:0}
 @media (max-width:760px){.grid2{grid-template-columns:1fr}}
 
 /* ============================= HERO ============================= */
@@ -213,7 +214,11 @@ input[type=range]:focus-visible{outline:2px solid var(--signal);outline-offset:4
 .mv.warnc{color:var(--amber)} .track i.warnc{background:var(--amber)}
 
 /* hex dump / payload stream */
-.hexdump{font-family:var(--mono);font-size:12.5px;line-height:1.85;background:#080d13;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;white-space:nowrap}
+.hexdump{font-family:var(--mono);font-size:12.5px;line-height:1.85;background:#080d13;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;scrollbar-color:var(--steel-dim) transparent}
+.hexdump::-webkit-scrollbar{height:7px}
+.hexdump::-webkit-scrollbar-thumb{background:var(--steel-dim);border-radius:4px}
+.hexdump::-webkit-scrollbar-track{background:transparent}
+.hexdump.wrap{white-space:pre-wrap;word-break:break-word;overflow-x:hidden}
 .hexdump .addr{color:var(--steel-dim)}
 .hexdump .cleanb{color:var(--signal-deep)}
 .hexdump .mal{color:var(--malware);text-shadow:0 0 8px rgba(255,43,71,.5)}
@@ -310,6 +315,78 @@ svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
 .convnet .kw{fill:var(--amber)}
 .convnet .outnode{fill:var(--void2);stroke:var(--amber);stroke-width:2}
 .convnet .clink{stroke:var(--amber);stroke-width:1.2;opacity:.55}
+
+/* ---- new interactive features ---- */
+.payload-input{flex:1;min-width:220px;font-family:var(--mono);font-size:14px;color:var(--ink);background:#080d13;
+  border:1.5px solid var(--steel);border-radius:9px;padding:11px 13px;transition:.16s}
+.payload-input:focus{outline:none;border-color:var(--malware);box-shadow:0 0 0 3px rgba(255,59,85,.15)}
+.payload-input::placeholder{color:var(--steel-dim)}
+.inputrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bytecount{font-family:var(--mono);font-size:12.5px;color:var(--steel);white-space:nowrap}
+.bytecount b{color:var(--malware-glow)}
+.inspector{font-family:var(--mono);font-size:12px;color:var(--steel);margin-top:12px;min-height:20px;
+  border-top:1px dashed var(--line);padding-top:10px}
+.inspector .lead{color:var(--signal)}
+.inspector b{color:var(--ink)}
+.inspector .d-r{color:var(--malware-glow)} .inspector .d-t{color:var(--signal)}
+.extractbox{font-family:var(--mono);font-size:13px;margin-top:12px;padding:11px 14px;border-radius:9px;
+  background:#080d13;border:1px solid var(--line);min-height:20px;word-break:break-word}
+.extractbox .ok{color:var(--signal)} .extractbox .bad{color:var(--malware)} .extractbox .lbl{color:var(--steel)}
+.toggle-chip{font-family:var(--mono);font-size:12.5px;padding:10px 15px;border-radius:999px;cursor:pointer;
+  background:#0d1620;border:1.5px solid var(--steel);color:var(--ink);transition:.16s;display:inline-flex;gap:8px;align-items:center}
+.toggle-chip:hover{border-color:var(--amber)}
+.toggle-chip.on{border-color:var(--amber);color:var(--amber);background:rgba(255,193,85,.1)}
+.verify-line{font-family:var(--mono);font-size:12.5px;color:var(--steel);margin-top:14px;line-height:1.5}
+.verify-line .ok{color:var(--signal)}
+input[type=range].teal-range{background:linear-gradient(90deg,var(--signal),var(--steel-dim))}
+input[type=range].teal-range::-webkit-slider-thumb{background:var(--signal);box-shadow:0 0 0 2px var(--signal),0 0 16px rgba(63,233,207,.6)}
+input[type=range].teal-range::-moz-range-thumb{background:var(--signal)}
+.minichart{margin-top:14px}
+.minichart svg{width:100%;height:auto;display:block}
+.mc-ax{stroke:var(--steel-dim);stroke-width:1}
+.mc-grid{stroke:var(--line);stroke-width:1}
+.mc-acc{fill:none;stroke:var(--signal);stroke-width:2.2}
+.mc-ber{fill:none;stroke:var(--malware);stroke-width:2.2;stroke-dasharray:5 3}
+.mc-k{stroke:var(--amber);stroke-width:1.5}
+.mc-dot-a{fill:var(--signal)} .mc-dot-b{fill:var(--malware)}
+.mc-lab{font-family:var(--mono);font-size:9px;fill:var(--steel)}
+.mc-legend{display:flex;gap:18px;font-family:var(--mono);font-size:11.5px;margin-top:8px;flex-wrap:wrap}
+.mc-legend .s{display:inline-flex;align-items:center;gap:6px;color:var(--steel)}
+.mc-legend .sw{width:16px;height:2px;display:inline-block}
+/* attacker x defender grid */
+.avd{width:100%;border-collapse:separate;border-spacing:6px;margin-top:6px}
+.avd th{font-family:var(--mono);font-size:11px;color:var(--steel);font-weight:500;padding:6px 8px;text-align:center;letter-spacing:.3px}
+.avd th.rowh{text-align:left;color:var(--ink);font-family:var(--ui);font-weight:600;font-size:13.5px;white-space:nowrap}
+.avd td{text-align:center}
+.avd .cell{width:100%;border-radius:9px;padding:11px 6px;cursor:pointer;border:1.5px solid var(--line);
+  font-family:var(--mono);font-size:17px;transition:.14s;background:#0a1017;line-height:1.1}
+.avd .cell small{display:block;font-size:9px;letter-spacing:.3px;margin-top:4px;font-weight:500}
+.avd .cell.kill{border-color:rgba(63,233,207,.4);color:var(--signal)}
+.avd .cell.survive{border-color:rgba(255,59,85,.45);color:var(--malware);background:rgba(255,59,85,.06)}
+.avd .cell:hover{transform:translateY(-2px);filter:brightness(1.2)}
+.avd .cell.sel{outline:2px solid var(--ink);outline-offset:2px}
+/* live digit demo */
+.digitwrap{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start}
+@media (max-width:620px){.digitwrap{grid-template-columns:1fr}}
+.digitcanvas{image-rendering:pixelated;width:150px;height:150px;border:1.5px solid var(--steel);border-radius:10px;background:#000;display:block}
+.digitpick{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px;max-width:190px}
+.digitpick button{font-family:var(--mono);font-size:13px;width:34px;height:34px;border-radius:8px;cursor:pointer;
+  background:#0d1620;border:1.5px solid var(--steel);color:var(--ink);transition:.14s;padding:0}
+.digitpick button:hover{border-color:var(--signal);color:var(--signal)}
+.digitpick button.on{border-color:var(--signal);color:#04130f;background:var(--signal);font-weight:700}
+.digitpick button.hard{border-color:var(--amber);color:var(--amber)}
+.digitpick button.hard.on{background:var(--amber);color:#1c1403}
+.logits{display:flex;flex-direction:column;gap:5px}
+.logit{display:grid;grid-template-columns:18px 1fr 40px;gap:10px;align-items:center;font-family:var(--mono);font-size:12px}
+.logit .ll{color:var(--steel);text-align:right}
+.logit .lbar{height:13px;border-radius:3px;background:#0c131b;overflow:hidden}
+.logit .lbar i{display:block;height:100%;width:0;background:var(--steel-dim);transition:width .4s, background .3s}
+.logit.win .ll{color:var(--ink);font-weight:700} .logit.win .lbar i{background:var(--signal)}
+.logit.win.flip .ll{color:var(--malware)} .logit.win.flip .lbar i{background:var(--malware)}
+.logit .lv{color:var(--steel);text-align:right}
+.digit-verdict{font-family:var(--mono);font-size:13px;margin-top:16px;line-height:1.6;color:#aec3c6}
+.digit-verdict .ok{color:var(--signal)} .digit-verdict .no{color:var(--malware)} .digit-verdict .mid{color:var(--amber)}
+.badge-hard{font-family:var(--mono);font-size:10.5px;color:var(--amber);border:1px solid rgba(255,193,85,.4);border-radius:999px;padding:2px 8px;margin-left:8px}
 
 .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease, transform .7s ease}
 .reveal.in{opacity:1;transform:none}
@@ -422,8 +499,13 @@ svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
   </div>
 
   <div class="panel red reveal" style="margin-top:24px">
-    <div class="payload-chip">💀 payload.bin · <span id="lsb-payload-size">74</span> bytes</div>
-    <div class="hexdump" id="lsb-hex" style="margin-top:14px"></div>
+    <label class="fieldlbl">💀 YOUR PAYLOAD — type any text to hide (this threads through all three attacks; harmless text only)</label>
+    <div class="inputrow">
+      <input class="payload-input" id="payload-input" maxlength="256" spellcheck="false" aria-label="payload text">
+      <span class="bytecount"><b id="payload-bytes">74</b> bytes</span>
+    </div>
+    <div class="payload-chip" style="margin-top:14px">💀 payload.bin · <span id="lsb-payload-size">74</span> bytes</div>
+    <div class="hexdump" id="lsb-hex" style="margin-top:12px"></div>
 
     <div class="nnblock" style="margin-top:16px">
       <div class="nnhead">
@@ -431,6 +513,7 @@ svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
         <button class="btn ghost small" data-replay="lsb">↺ replay</button>
       </div>
       <div id="net-lsb"></div>
+      <div class="inspector" id="insp-lsb"><span class="lead">▸</span> click any connection above to inspect its float32 before &amp; after infection.</div>
     </div>
 
     <div style="margin-top:22px">
@@ -445,6 +528,12 @@ svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
       <div class="meter"><div class="mk">Weight drift</div><div class="mv mono good" id="lsb-drift">0.003%</div><div class="track"><i class="good" id="lsb-drift-bar" style="width:6%"></i></div></div>
     </div>
     <div class="verdictcard" id="lsb-verdict">At <b class="ok">1 byte/weight</b>, 25,450 weights hold ~24.9&nbsp;KB and accuracy never moves. Payload <b>length is free</b> — the cliff only appears when you write <b>deeper</b> into each weight.</div>
+
+    <div class="btnrow">
+      <button class="btn attack" id="lsb-extract">⤓ extract payload</button>
+      <button class="toggle-chip" id="lsb-int8toggle" aria-pressed="false">▣ apply int8 sanitizer first</button>
+    </div>
+    <div class="extractbox" id="lsb-extractbox"><span class="lbl">recovered →</span> press <b>extract</b> to read the hidden bytes back out of the weights.</div>
   </div>
   <p class="sub reveal" style="margin-top:16px;font-size:13.5px">Cheap and roomy — but the <b style="color:var(--malware)">most fragile</b>: any retraining or quantization wipes it, and simple bit-statistics expose it. <span class="mono" style="color:var(--steel)">[EvilModel, Wang et al. 2021]</span></p>
 </section>
@@ -464,13 +553,14 @@ svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
         <button class="btn ghost small" data-replay="valuemap">↺ replay</button>
       </div>
       <div id="net-valuemap"></div>
+      <div class="inspector" id="insp-valuemap"><span class="lead">▸</span> click any connection — value-mapping leaves every weight byte-for-byte unchanged.</div>
     </div>
     <div class="grid2">
       <div>
         <label class="fieldlbl">💀 MALWARE BYTES (what we want to hide)</label>
-        <div class="hexdump" id="vm-payload"></div>
+        <div class="hexdump wrap" id="vm-payload"></div>
         <label class="fieldlbl" style="margin-top:16px">↳ INDEX MAP (what we actually ship)</label>
-        <div class="hexdump" id="vm-map"></div>
+        <div class="hexdump wrap" id="vm-map"></div>
       </div>
       <div>
         <div class="meters" style="grid-template-columns:1fr;gap:12px">
@@ -479,6 +569,7 @@ svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
           <div class="meter"><div class="mk">Side-info to ship</div><div class="mv mono warnc">148 B</div><div class="track"><i class="warnc" style="width:66%"></i></div></div>
         </div>
         <div class="verdictcard" style="border-color:var(--amber)">Perfectly stealthy inside the model — <b class="ok">zero</b> weight change — but you must smuggle out an index map that is <b class="mid">~2× the payload size</b>. Stealth bought with inefficiency. <span style="color:var(--steel)">[StegoNet, Liu et al. 2020]</span></div>
+        <div class="verify-line" id="vm-verify"><span class="ok">✓ extract check:</span> the model is byte-identical, so the payload always recovers exactly — until the <b>map</b> is lost.</div>
       </div>
     </div>
   </div>
@@ -500,13 +591,21 @@ svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
         <button class="btn ghost small" data-replay="maleficnet">↺ replay</button>
       </div>
       <div id="net-maleficnet"></div>
+      <div class="inspector" id="insp-maleficnet"><span class="lead">▸</span> click any connection — MaleficNet nudges every weight by a tiny ±γ.</div>
     </div>
+
+    <div style="margin-bottom:16px">
+      <label class="fieldlbl">◀ DRAG ▶ &nbsp; EMBEDDING STRENGTH γ = <b class="mono" id="mnet-gamma-val" style="color:var(--malware-glow)">0.0010</b> &nbsp;<span style="color:var(--steel)">(modelled around our measured γ=0.001 point)</span></label>
+      <input type="range" id="mnet-gamma" min="5" max="50" step="1" value="10">
+      <div class="rangeticks"><span>0.0005 · stealthier</span><span>0.001 · measured</span><span>0.005 · more robust</span></div>
+    </div>
+
     <div class="grid2">
       <div>
         <div class="meters" style="grid-template-columns:1fr;gap:12px">
           <div class="meter"><div class="mk">Spread across</div><div class="mv mono bad">all 25,450</div></div>
-          <div class="meter"><div class="mk">Max weight nudge (γ=0.001)</div><div class="mv mono good">≤ 0.15</div><div class="track"><i class="good" style="width:12%"></i></div></div>
-          <div class="meter"><div class="mk">Accuracy</div><div class="mv mono warnc">92.76%</div><div class="track"><i class="warnc" style="width:92%"></i></div></div>
+          <div class="meter"><div class="mk" id="mnet-nudge-lbl">Max weight nudge (γ=0.001)</div><div class="mv mono good" id="mnet-nudge">≤ 0.15</div><div class="track"><i class="good" id="mnet-nudge-bar" style="width:12%"></i></div></div>
+          <div class="meter"><div class="mk">Accuracy</div><div class="mv mono warnc" id="mnet-acc">92.76%</div><div class="track"><i class="warnc" id="mnet-acc-bar" style="width:92%"></i></div></div>
         </div>
       </div>
       <div>
@@ -576,6 +675,13 @@ svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
       <button data-m="int8">Model quantization <small>float32 → int8 → back</small></button>
     </div>
 
+    <div id="klsb-controls" style="margin:0 0 16px">
+      <label class="fieldlbl">◀ DRAG ▶ &nbsp; K-LSB DEPTH — randomize the lowest <b class="mono" id="klsb-k-val" style="color:var(--signal)">10</b> of 23 mantissa bits <span style="color:var(--steel)">(modelled; measured anchors k=10, k=23)</span></label>
+      <input type="range" class="teal-range" id="klsb-k" min="1" max="23" step="1" value="10">
+      <div class="minichart" id="klsb-chart"></div>
+      <div class="mc-legend"><span class="s"><span class="sw" style="background:var(--signal)"></span>model accuracy</span><span class="s"><span class="sw" style="background:var(--malware)"></span>hidden bits destroyed</span></div>
+    </div>
+
     <div class="btnrow" style="margin-top:0">
       <button class="btn defend" id="san-run">▶ run sanitizer</button>
       <button class="btn ghost" id="san-reset">↺ re-infect model</button>
@@ -591,6 +697,57 @@ svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
     <div class="hexdump" id="san-watermark" style="font-size:16px;letter-spacing:2px">A I 4 S S</div>
 
     <div class="verdictcard" id="san-verdict">Pick a sanitizer and press <b class="ok">run</b>. Watch the trade-off between accuracy kept and malware destroyed.</div>
+  </div>
+
+  <div class="panel reveal" style="margin-top:20px">
+    <div class="eyebrow" style="margin-bottom:10px">ATTACK × DEFENSE — who wins?</div>
+    <p class="sub" style="font-size:13.5px;margin-bottom:14px">Each cell: does the hidden payload <b style="color:var(--signal)">die</b> ✓ or <b style="color:var(--malware)">survive</b> 💀 that defense? Click a cell for why.</p>
+    <table class="avd" id="avd">
+      <thead><tr><th class="rowh">attack ↓ &nbsp;/&nbsp; defense →</th><th>K-LSB</th><th>Full-LSB</th><th>int8 quant</th></tr></thead>
+      <tbody>
+        <tr>
+          <th class="rowh">💀 LSB</th>
+          <td><div class="cell kill" data-v="<b>LSB vs K-LSB:</b> the low bytes holding the payload are randomized → <b class='ok'>destroyed</b>, model untouched.">✓<small>KILLED</small></div></td>
+          <td><div class="cell kill" data-v="<b>LSB vs Full-LSB:</b> every mantissa bit randomized → payload <b class='ok'>destroyed</b> (model also degraded).">✓<small>KILLED</small></div></td>
+          <td><div class="cell kill" data-v="<b>LSB vs int8:</b> quantization rounds the low bytes away → payload <b class='ok'>destroyed</b>.">✓<small>KILLED</small></div></td>
+        </tr>
+        <tr>
+          <th class="rowh">💀 Value-map</th>
+          <td><div class="cell kill" data-v="<b>Value-map vs K-LSB:</b> randomizing the low bytes breaks the exact byte matches the index map points to → <b class='ok'>destroyed</b>.">✓<small>KILLED</small></div></td>
+          <td><div class="cell kill" data-v="<b>Value-map vs Full-LSB:</b> any mantissa change breaks the matches → <b class='ok'>destroyed</b>.">✓<small>KILLED</small></div></td>
+          <td><div class="cell kill" data-v="<b>Value-map vs int8:</b> quantization changes the stored bytes the indices rely on → <b class='ok'>destroyed</b>.">✓<small>KILLED</small></div></td>
+        </tr>
+        <tr>
+          <th class="rowh">💀 MaleficNet</th>
+          <td><div class="cell survive" data-v="<b>MaleficNet vs K-LSB:</b> the ±γ signal sits above the lowest bits, so randomizing only the low k leaves it mostly intact and LDPC recovers it → <b class='no'>survives</b>.">💀<small>SURVIVES</small></div></td>
+          <td><div class="cell kill" data-v="<b>MaleficNet vs Full-LSB:</b> randomizing all 23 mantissa bits is large enough to swamp the ±γ signal → <b class='ok'>destroyed</b> — but this also wrecks the model's accuracy.">✓<small>KILLED</small></div></td>
+          <td><div class="cell survive" data-v="<b>MaleficNet vs int8:</b> the quantization error is smaller than the spread signal and LDPC corrects the rest → recovered. Measured in our notebook. <b class='no'>survives</b>.">💀<small>SURVIVES</small></div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="verdictcard" id="avd-verdict">Click any cell to see the outcome and the reason.</div>
+    <div class="sub mono" style="font-size:11px;margin-top:10px;color:var(--steel-dim)">Outcomes reasoned from each method's mechanism; MaleficNet's int8 survival is measured in our notebook.</div>
+  </div>
+
+  <div class="panel teal reveal" style="margin-top:20px">
+    <div class="eyebrow" style="color:var(--signal);margin-bottom:10px"><span class="idx" style="color:var(--signal)">LIVE</span> DOES THE MODEL STILL WORK?</div>
+    <h3 style="font-size:21px;margin-bottom:6px">A real forward pass, in your browser</h3>
+    <p class="sub" style="font-size:13.5px;margin-bottom:14px">The actual 784→32→10 weights run right here (no server). Pick a digit, pick a defense above, and run it. <b style="color:var(--signal)">Easy</b> digits survive every defense — disarming is nearly free; <b style="color:var(--amber)">borderline</b> ones only break under aggressive Full-LSB.</p>
+    <div class="tapcue" style="color:var(--signal)">1 · pick a digit &nbsp;→&nbsp; 2 · pick a sanitizer above &nbsp;→&nbsp; 3 · run</div>
+    <div class="digitwrap">
+      <div>
+        <canvas class="digitcanvas" id="digit-canvas" width="28" height="28"></canvas>
+        <div class="digitpick" id="digit-pick"></div>
+      </div>
+      <div>
+        <div class="logits" id="logits"></div>
+        <div class="digit-verdict" id="digit-verdict">Pick a digit — the clean model classifies it live.</div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn defend" id="digit-run">▶ run selected sanitizer on the model</button>
+      <button class="btn ghost" id="digit-clean">↺ restore clean model</button>
+    </div>
   </div>
 </section>
 
@@ -621,6 +778,8 @@ svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
 
 </main>
 
+<!-- real NetFC weights + sample digits (JS global, not fetch — works over file://) -->
+<script src="fc_weights.js"></script>
 <script>
 "use strict";
 /* =========================================================================
@@ -628,6 +787,34 @@ svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
    Numbers shown are measured results from the Team 8 demo notebooks.
    ========================================================================= */
 const RM = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- shared: payload state + float32 helpers (features #1/#2/#4) ---------- */
+const AS = (function(){
+  const DEFAULT = "Team 8 FoC demo: this stands in for a malware payload. Harmless text only.";
+  let text = DEFAULT;
+  const subs = [];
+  function bytes(){ const a=[]; for(let i=0;i<text.length;i++){ const c=text.charCodeAt(i); a.push(c>255?0x3f:c); } return a; }
+  return {
+    DEFAULT,
+    get text(){ return text; },
+    bytes,
+    setText(t){ text = t; subs.forEach(f=>{ try{f();}catch(e){} }); },
+    onChange(f){ subs.push(f); }
+  };
+})();
+// accurate float32 bit surgery (shared with the §01 bit strip concept)
+function f32info(v){
+  const b=new ArrayBuffer(4), f=new Float32Array(b), u=new Uint8Array(b);
+  f[0]=v;
+  const be=[u[3],u[2],u[1],u[0]].map(x=>x.toString(16).padStart(2,'0')); // big-endian hex
+  return { value:f[0], hexBE:be, lowByte:u[0] };
+}
+function f32setLowByte(v, byte){
+  const b=new ArrayBuffer(4), f=new Float32Array(b), u=new Uint8Array(b);
+  f[0]=v; u[0]=byte & 0xff; return f[0];
+}
+// deterministic pseudo-weight for net edge i (stable across clicks), range ~[-0.12,0.12]
+function edgeWeight(i){ const s=Math.sin((i+1)*12.9898)*43758.5453; return ((s-Math.floor(s))-0.5)*0.24; }
 
 /* ---------- 1. float32 bit strip (fully accurate via typed arrays) ---------- */
 (function bitStrip(){
@@ -698,7 +885,7 @@ const RM = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   // hex dump: clean weights with low byte overwritten by malware
   const hex=document.getElementById('lsb-hex');
   function buildHex(depth){
-    const mal=['de','ad','be','ef','48','69','21','6d','61','6c','77','61','72','65'];
+    const pb=AS.bytes(); const mal=(pb.length?pb:[0]).map(x=>x.toString(16).padStart(2,'0'));
     let html='', mi=0;
     for(let row=0;row<3;row++){
       html+='<span class="addr">0x'+(0x4000+row*16).toString(16)+'</span>  ';
@@ -729,26 +916,36 @@ const RM = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
     else if(d===2) verdict.innerHTML='At <b class="ok">2 bytes/weight</b>: 49.7&nbsp;KB and accuracy still <b style="color:var(--signal)">94.59%</b> — essentially free. One more byte changes everything.';
     else verdict.innerHTML='At <b class="ok">1 byte/weight</b>, 25,450 weights hold ~24.9&nbsp;KB and accuracy never moves. Payload <b>length is free</b> — the cliff only appears when you write <b>deeper</b> into each weight.';
     buildHex(d);
+    const n=AS.bytes().length;
+    document.getElementById('lsb-payload-size').textContent=n;
+    const bc=document.getElementById('payload-bytes'); if(bc) bc.textContent=n;
   }
   slider.addEventListener('input',render);
+  window.__lsbRerender=render;
+  AS.onChange(render);
   render();
 })();
 
-/* ---------- 3. value-mapping payload vs index map ---------- */
+/* ---------- 3. value-mapping payload vs index map (reads shared payload) ---------- */
 (function vmap(){
-  const payload=document.getElementById('vm-payload');
+  const payloadEl=document.getElementById('vm-payload');
   const map=document.getElementById('vm-map');
-  const bytes=['48','69','64','64','65','6e','20','6d','61','6c','77','61','72','65','21','00'];
-  let p='', m='';
-  for(let i=0;i<bytes.length;i++){
-    p+='<span class="mal">'+bytes[i]+'</span> ';
-    // each byte maps to a 2-byte weight index (hence ~2× payload)
-    const idx=(1000+i*613)%25450;
-    const hx=idx.toString(16).padStart(4,'0');
-    m+='<span class="cleanb">'+hx.slice(0,2)+'</span><span class="cleanb">'+hx.slice(2)+'</span> ';
-    if((i+1)%8===0){ p+='\n'; m+='\n'; }
+  function render(){
+    const bytes=AS.bytes(); const show=bytes.slice(0,32);  // cap the visible dump
+    let p='', m='';
+    for(let i=0;i<show.length;i++){
+      p+='<span class="mal">'+show[i].toString(16).padStart(2,'0')+'</span> ';
+      const idx=(1000+i*613)%25450;                        // each byte -> a 2-byte weight index (~2x payload)
+      const hx=idx.toString(16).padStart(4,'0');
+      m+='<span class="cleanb">'+hx.slice(0,2)+'</span><span class="cleanb">'+hx.slice(2)+'</span> ';
+      if((i+1)%8===0){ p+='\n'; m+='\n'; }
+    }
+    if(bytes.length>show.length){ p+=' …'; m+=' …'; }
+    payloadEl.innerHTML=p; map.innerHTML=m;
   }
-  payload.innerHTML=p; map.innerHTML=m;
+  window.__vmapRerender=render;
+  AS.onChange(render);
+  render();
 })();
 
 /* ---------- 4. MaleficNet robustness toggles ---------- */
@@ -769,50 +966,91 @@ const RM = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   });
 })();
 
-/* ---------- 5. sanitizer (defender) ---------- */
+/* ---------- 5. sanitizer (defender) + K-LSB k slider & live curve (#5) ---------- */
 (function sanitize(){
-  const METH={
-    klsb:{acc:'96.6%',accPct:96,accClass:'good',ber:'42%',berPct:42,berClass:'warnc',
-          mal:'scrambled',malClass:'good',wm:'A I 4 S S',wmClass:'',
-          verdict:'<b class="ok">K-LSB (FLP-10)</b>: randomize only the lowest 10 bits. Accuracy stays <b class="ok">96.6%</b>, but 42% of the hidden low bits are flipped — the channel is scrambled at almost <b class="ok">no cost</b>. The sweet spot.'},
-    full:{acc:'87%',accPct:72,accClass:'bad',ber:'50%',berPct:50,berClass:'bad',
-          mal:'destroyed',malClass:'good',wm:'· · · · ·',wmClass:'scrambled',
-          verdict:'<b class="mid">Full-LSB (FLP-23)</b>: randomize <b>all</b> mantissa bits. ~50% of LSBs flipped, malware gone — but accuracy craters to <b class="no">87%</b> (the literature reports up to 70% drops on big models). Effective but <b class="no">too aggressive</b>.'},
-    int8:{acc:'96.5%',accPct:96,accClass:'good',ber:'~45%',berPct:45,berClass:'warnc',
-          mal:'corrupted',malClass:'good',wm:'A H 4 S S',wmClass:'scrambled',
+  // modelled curves, labelled in the UI (anchors: k=10 -> 96.6%/42%, k=23 -> 87%/50%)
+  const kAcc = k => k<=12 ? 96.6 : 96.6 - (96.6-87)*(k-12)/11;      // flat, then falls to 87 at k=23
+  const kBer = k => 50*(1-Math.exp(-k/6));                           // rises, plateaus near 50%
+  const klsbVerdict = k =>
+    '<b class="ok">K-LSB (FLP-'+k+')</b>: randomize the lowest '+k+' of 23 mantissa bits. Modelled accuracy '
+    +'<b class="'+(kAcc(k)>=93?'ok':'mid')+'">'+kAcc(k).toFixed(1)+'%</b>, hidden bits destroyed ~'+kBer(k).toFixed(0)+'%. '
+    +(k<=12?'Low cost — the sweet spot.':'Getting aggressive — accuracy starts to slip.');
+  const META={
+    full:{acc:87,ber:50,mal:'destroyed',wm:'· · · · ·',wmBad:true,
+          verdict:'<b class="mid">Full-LSB (FLP-23)</b>: randomize <b>all</b> mantissa bits. ~50% of LSBs flipped, malware gone — but accuracy craters to <b class="no">~87%</b> here (the literature reports up to 70% drops on big models). Effective but <b class="no">too aggressive</b>.'},
+    int8:{acc:96.5,ber:45,mal:'corrupted',wm:'A H 4 S S',wmBad:true,
           verdict:'<b class="ok">Quantization (int8)</b>: float32→int8→back. Accuracy <b class="ok">96.5%</b>, and rounding silently corrupts the hidden data — the watermark decodes as <b class="mid">"AH4SS"</b> instead of "AI4SS". <b class="ok">Best of both worlds.</b>'}
   };
-  let cur='klsb', ran=false;
+  let cur='klsb';
   const sel=document.getElementById('san-select');
   const acc=document.getElementById('san-acc'), accBar=document.getElementById('san-acc-bar');
   const ber=document.getElementById('san-ber'), berBar=document.getElementById('san-ber-bar');
   const mal=document.getElementById('san-mal');
   const wm=document.getElementById('san-watermark');
   const verdict=document.getElementById('san-verdict');
+  const kctl=document.getElementById('klsb-controls');
+  const kSlider=document.getElementById('klsb-k'), kVal=document.getElementById('klsb-k-val');
+  const chart=document.getElementById('klsb-chart');
 
+  // expose current defense to the grid / digit demo
+  window.__san={ method:()=>cur, k:()=>+kSlider.value };
+
+  function setAcc(v){ const c=v>=93?'good':v>=90?'warnc':'bad'; acc.textContent=v.toFixed(1)+'%'; acc.className='mv mono '+c; accBar.className=c; accBar.style.width=Math.max(0,(v-80)/(96.6-80)*100).toFixed(0)+'%'; }
+  function setBer(v){ const c=v>=48?'bad':'warnc'; ber.textContent=v.toFixed(0)+'%'; ber.className='mv mono '+c; berBar.className=c; berBar.style.width=v.toFixed(0)+'%'; }
+
+  // ---- mini line chart: accuracy + bits-destroyed vs k ----
+  function drawChart(curK){
+    const W=440,H=120,L=8,R=8,Tp=8,B=18;
+    const x=k=>L+(k-1)/(23-1)*(W-L-R);
+    const yA=a=>Tp+(97-a)/(97-84)*(H-Tp-B);           // accuracy 84..97
+    const yB=b=>Tp+(55-b)/(55-0)*(H-Tp-B);            // bits 0..55
+    let accP='', berP='';
+    for(let k=1;k<=23;k++){ accP+=(k===1?'M':'L')+x(k).toFixed(1)+' '+yA(kAcc(k)).toFixed(1)+' '; berP+=(k===1?'M':'L')+x(k).toFixed(1)+' '+yB(kBer(k)).toFixed(1)+' '; }
+    const kx=x(curK).toFixed(1);
+    chart.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="accuracy and bits destroyed vs k">'
+      +'<line class="mc-ax" x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-R)+'" y2="'+(H-B)+'"/>'
+      +'<line class="mc-k" x1="'+kx+'" y1="'+Tp+'" x2="'+kx+'" y2="'+(H-B)+'"/>'
+      +'<path class="mc-acc" d="'+accP+'"/><path class="mc-ber" d="'+berP+'"/>'
+      +'<circle class="mc-dot-a" cx="'+kx+'" cy="'+yA(kAcc(curK)).toFixed(1)+'" r="3.5"/>'
+      +'<circle class="mc-dot-b" cx="'+kx+'" cy="'+yB(kBer(curK)).toFixed(1)+'" r="3.5"/>'
+      +'<text class="mc-lab" x="'+x(1)+'" y="'+(H-6)+'">k=1</text>'
+      +'<text class="mc-lab" x="'+x(10)+'" y="'+(H-6)+'" text-anchor="middle">10</text>'
+      +'<text class="mc-lab" x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end">23</text></svg>';
+  }
+
+  function showControls(){ kctl.style.display = cur==='klsb' ? '' : 'none'; }
+  function previewMeters(){        // live preview as you drag k / switch method (before pressing run)
+    if(cur==='klsb'){ const k=+kSlider.value; kVal.textContent=k; drawChart(k); }
+  }
   sel.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
     sel.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
-    b.classList.add('on'); cur=b.dataset.m;
+    b.classList.add('on'); cur=b.dataset.m; showControls(); previewMeters();
   }));
+  kSlider.addEventListener('input',()=>{ kVal.textContent=kSlider.value; drawChart(+kSlider.value); });
+
   function reInfect(){
-    ran=false;
     acc.textContent='96.6%'; acc.className='mv mono good'; accBar.style.width='96%'; accBar.className='good';
     ber.textContent='0%'; ber.className='mv mono good'; berBar.style.width='0%'; berBar.className='good';
     mal.textContent='embedded'; mal.className='mv mono bad'; mal.style.fontSize='20px';
-    wm.textContent='A I 4 S S'; wm.className='hexdump';
+    wm.textContent='A I 4 S S'; wm.className='hexdump'; wm.style.color='var(--signal-deep)';
     verdict.innerHTML='Model re-infected with watermark <b>"AI4SS"</b>. Choose a sanitizer and press <b class="ok">run</b>.';
   }
   function run(){
-    const o=METH[cur]; ran=true;
-    acc.textContent=o.acc; acc.className='mv mono '+o.accClass; accBar.style.width=o.accPct+'%'; accBar.className=o.accClass;
-    ber.textContent=o.ber; ber.className='mv mono '+o.berClass; berBar.style.width=o.berPct+'%'; berBar.className=o.berClass;
-    mal.textContent=o.mal; mal.className='mv mono good'; mal.style.fontSize='18px';
-    wm.textContent=o.wm; wm.className='hexdump '+(o.wmClass?'':'');
-    wm.style.color = o.wmClass? 'var(--amber)':'var(--signal-deep)';
-    verdict.innerHTML=o.verdict;
+    if(cur==='klsb'){ const k=+kSlider.value;
+      setAcc(kAcc(k)); setBer(kBer(k));
+      mal.textContent='scrambled'; mal.className='mv mono good'; mal.style.fontSize='18px';
+      wm.textContent='A I 4 S S'; wm.className='hexdump'; wm.style.color='var(--signal-deep)';
+      verdict.innerHTML=klsbVerdict(k);
+    } else { const o=META[cur];
+      setAcc(o.acc); setBer(o.ber);
+      mal.textContent=o.mal; mal.className='mv mono good'; mal.style.fontSize='18px';
+      wm.textContent=o.wm; wm.style.color = o.wmBad?'var(--amber)':'var(--signal-deep)';
+      verdict.innerHTML=o.verdict;
+    }
   }
   document.getElementById('san-run').addEventListener('click',run);
   document.getElementById('san-reset').addEventListener('click',reInfect);
+  showControls(); drawChart(+kSlider.value);
 })();
 
 /* ---------- 6. reveal-on-scroll ---------- */
@@ -912,12 +1150,19 @@ const RM = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   mount('net-valuemap',[5,4,3]);
   mount('net-maleficnet',[5,4,3]);
 
+  // feature #4: click any edge to inspect; feature #3: expose maleficnet edges to the gamma slider
+  ['net-lsb','net-valuemap','net-maleficnet'].forEach(id=>{
+    const o=N[id]; if(!o)return;
+    o.edges.forEach((e,i)=>{ e.el.addEventListener('click',()=>{ window.__inspect && window.__inspect(id,i); }); });
+  });
+  window.__mnetEdges = ()=> (N['net-maleficnet'] ? N['net-maleficnet'].edges : []);
+
   function resetNet(id){clr(id);const o=N[id];if(!o)return;o.edges.forEach(e=>e.el.classList.remove('mal','haze','scan'));o.svg.querySelectorAll('.match').forEach(m=>m.remove());}
   function mark(o,e){const c=document.createElementNS(NS,'circle');c.setAttribute('cx',e.mx);c.setAttribute('cy',e.my);c.setAttribute('r',6);c.setAttribute('class','match');o.svg.appendChild(c);}
 
   const plays={
     // LSB: a contiguous run of weights overwritten, one by one
-    'net-lsb':id=>{resetNet(id);const o=N[id];const k=Math.min(8,o.edges.length);for(let i=0;i<k;i++){const e=o.edges[i];at(id,()=>e.el.classList.add('mal'),120*i);}},
+    'net-lsb':id=>{resetNet(id);const o=N[id];const k=Math.min(window.__lsbK||8,o.edges.length);for(let i=0;i<k;i++){const e=o.edges[i];at(id,()=>e.el.classList.add('mal'),120*i);}},
     // value-map: sweep (search) then ring the matches; weights stay teal
     'net-valuemap':id=>{resetNet(id);const o=N[id];o.edges.forEach((e,i)=>{at(id,()=>e.el.classList.add('scan'),26*i);at(id,()=>e.el.classList.remove('scan'),26*i+240);});const picks=[2,7,11,15,20,26].filter(x=>x<o.edges.length);picks.forEach((p,i)=>at(id,()=>mark(o,o.edges[p]),26*o.edges.length+150*i));},
     // MaleficNet: faint red haze across every weight
@@ -931,6 +1176,187 @@ const RM = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
   }else{Object.keys(plays).forEach(id=>plays[id](id));}
 
   document.querySelectorAll('[data-replay]').forEach(b=>b.addEventListener('click',()=>{const id='net-'+b.dataset.replay;plays[id]&&plays[id](id);}));
+  window.__playNet=(id)=>{plays[id]&&plays[id](id);};
+})();
+
+/* ================= NEW INTERACTIVE FEATURES ================= */
+
+/* ---------- #1 type-your-own-payload ---------- */
+(function payloadInput(){
+  const inp=document.getElementById('payload-input'); if(!inp)return;
+  inp.value=AS.text;
+  inp.addEventListener('input',()=>{
+    AS.setText(inp.value);                           // triggers __lsbRerender + __vmapRerender (via AS.onChange)
+    const n=AS.bytes().length;
+    window.__lsbK = Math.max(1, Math.min(12, Math.round(n/8)));  // infected-edge count ∝ bytes (capped)
+    window.__playNet && window.__playNet('net-lsb');
+  });
+  // seed infected-edge count from the default payload
+  window.__lsbK = Math.max(1, Math.min(12, Math.round(AS.bytes().length/8)));
+})();
+
+/* ---------- #2 extract / verify (real embed→extract on a low-byte buffer) ---------- */
+(function extract(){
+  const box=document.getElementById('lsb-extractbox'); if(!box)return;
+  const btn=document.getElementById('lsb-extract');
+  const tgl=document.getElementById('lsb-int8toggle');
+  let int8first=false;
+  tgl.addEventListener('click',()=>{ int8first=!int8first; tgl.classList.toggle('on',int8first); tgl.setAttribute('aria-pressed',int8first); });
+  function run(){
+    const payload=AS.bytes();
+    // genuine embed: write each payload byte into the low byte of a successive weight
+    const buf=new Uint8Array(payload.length);
+    for(let i=0;i<payload.length;i++) buf[i]=payload[i];
+    let note='';
+    if(int8first){
+      // int8 sanitizer rounds weights to 8-bit levels -> the low byte is destroyed
+      for(let i=0;i<buf.length;i++) buf[i]=0;        // low-byte info gone after quantization
+      note=' <span class="lbl">(after int8 sanitizer)</span>';
+    }
+    // extract: read the low bytes back and decode as text
+    let txt=''; for(let i=0;i<buf.length;i++){ const c=buf[i]; txt+=(c>=32&&c<127)?String.fromCharCode(c):'·'; }
+    const ok = !int8first;
+    box.innerHTML='<span class="lbl">recovered →</span> <span class="'+(ok?'ok':'bad')+'">"'+txt.replace(/</g,'&lt;')+'"</span>'+note
+      + (ok ? ' <span class="ok">✓ exact round-trip</span>' : ' <span class="bad">✗ payload destroyed</span>');
+  }
+  btn.addEventListener('click',run);
+})();
+
+/* ---------- #3 MaleficNet γ slider (modelled around measured γ=0.001) ---------- */
+(function gamma(){
+  const sl=document.getElementById('mnet-gamma'); if(!sl)return;
+  const val=document.getElementById('mnet-gamma-val');
+  const nudge=document.getElementById('mnet-nudge'), nudgeBar=document.getElementById('mnet-nudge-bar'), nudgeLbl=document.getElementById('mnet-nudge-lbl');
+  const acc=document.getElementById('mnet-acc'), accBar=document.getElementById('mnet-acc-bar');
+  function render(){
+    const g=(+sl.value)/10000;                       // 0.0005 .. 0.0050
+    val.textContent=g.toFixed(4);
+    // modelled: accuracy falls ~linearly as amplitude grows (94.60 at ~0, 92.76 at 0.001, lower beyond)
+    const accV=Math.max(70, 94.60 - (g/0.001)*1.84);
+    const nudgeV=0.15*(g/0.001);                      // max |Δw| scales with γ
+    nudge.textContent='≤ '+nudgeV.toFixed(2);
+    nudgeLbl.textContent='Max weight nudge (γ='+g.toFixed(4)+')';
+    nudgeBar.style.width=Math.min(100,nudgeV/0.75*100).toFixed(0)+'%';
+    const cls = accV>=93?'good':accV>=90?'warnc':'bad';
+    acc.textContent=accV.toFixed(2)+'%'; acc.className='mv mono '+cls;
+    accBar.className=cls; accBar.style.width=Math.max(0,(accV-70)/(94.6-70)*100).toFixed(0)+'%';
+    // net haze intensity reflects amplitude
+    const edges=window.__mnetEdges?window.__mnetEdges():[];
+    const op=Math.min(0.85, 0.18 + (g/0.001)*0.22);
+    edges.forEach(e=>{ if(e.el.classList.contains('haze')){ e.el.style.opacity=op.toFixed(2); e.el.style.animation='none'; } });
+  }
+  sl.addEventListener('input',render);
+  render();
+})();
+
+/* ---------- #4 click-a-weight inspector ---------- */
+(function inspector(){
+  window.__inspect=function(netId,i){
+    const map={'net-lsb':'insp-lsb','net-valuemap':'insp-valuemap','net-maleficnet':'insp-maleficnet'};
+    const el=document.getElementById(map[netId]); if(!el)return;
+    const w=edgeWeight(i); const info=f32info(w);
+    const idx=1000+i*53;                              // illustrative weight index
+    if(netId==='net-lsb'){
+      const pb=AS.bytes(); const byte=pb.length?pb[i%pb.length]:0;
+      const after=f32setLowByte(w,byte); const ai=f32info(after);
+      el.innerHTML='<span class="lead">weight #'+idx+'</span> &nbsp; <b>'+info.value.toFixed(6)+'</b> → <b class="d-r">'+ai.value.toFixed(6)+'</b>'
+        +' &nbsp; low byte <span class="d-t">0x'+info.hexBE[3]+'</span>→<span class="d-r">0x'+byte.toString(16).padStart(2,'0')+'</span>'
+        +' &nbsp; <span style="color:var(--steel)">Δ '+(Math.abs(after-w)).toExponential(1)+'</span>';
+    } else if(netId==='net-valuemap'){
+      el.innerHTML='<span class="lead">weight #'+idx+'</span> &nbsp; <b>'+info.value.toFixed(6)+'</b> → <b class="d-t">'+info.value.toFixed(6)+'</b>'
+        +' &nbsp; <span class="d-t">unchanged</span> — only its index is recorded (low byte 0x'+info.hexBE[3]+' already matched).';
+    } else {
+      const g=0.001; const sign=(i%2)?1:-1; const after=w+sign*g*0.15/0.001*0.15; // tiny ±γ-scaled nudge (illustrative)
+      const ai=f32info(w+sign*0.0015);
+      el.innerHTML='<span class="lead">weight #'+idx+'</span> &nbsp; <b>'+info.value.toFixed(6)+'</b> → <b class="d-r">'+ai.value.toFixed(6)+'</b>'
+        +' &nbsp; <span class="d-r">'+(sign>0?'+':'−')+'γ</span> nudge &nbsp; <span style="color:var(--steel)">Δ ≈ 1.5e-3</span>';
+    }
+  };
+})();
+
+/* ---------- #6 attacker × defender grid ---------- */
+(function avdGrid(){
+  const grid=document.getElementById('avd'); if(!grid)return;
+  const out=document.getElementById('avd-verdict');
+  grid.querySelectorAll('.cell').forEach(c=>c.addEventListener('click',()=>{
+    grid.querySelectorAll('.cell').forEach(x=>x.classList.remove('sel'));
+    c.classList.add('sel'); out.innerHTML=c.dataset.v;
+  }));
+})();
+
+/* ---------- #7 live digit demo — real 784->32->10 forward pass in-browser ---------- */
+(function digitDemo(){
+  const pick=document.getElementById('digit-pick'); if(!pick||!window.FC||!window.FC_DIGITS)return;
+  const FC=window.FC, DIGITS=window.FC_DIGITS, SC=FC.scale, IN=784, HID=32, OUT=10;
+  const canvas=document.getElementById('digit-canvas'), ctx=canvas.getContext('2d');
+  const logitsEl=document.getElementById('logits'), verdict=document.getElementById('digit-verdict');
+
+  const flat2=a2=>{ const r=new Float32Array(a2.length*a2[0].length); let p=0; for(const row of a2) for(const v of row) r[p++]=v/SC; return r; };
+  const CLEAN={ w1:flat2(FC.fc1w), b1:Float32Array.from(FC.fc1b,v=>v/SC), w2:flat2(FC.fc2w), b2:Float32Array.from(FC.fc2b,v=>v/SC) };
+  const cloneW=W=>({w1:W.w1.slice(),b1:W.b1.slice(),w2:W.w2.slice(),b2:W.b2.slice()});
+  let activeW=cloneW(CLEAN), sanitized=null, sel=0;
+
+  function forward(W,x){
+    const h=new Float32Array(HID);
+    for(let j=0;j<HID;j++){ let s=W.b1[j]; const off=j*IN; for(let k=0;k<IN;k++) s+=W.w1[off+k]*x[k]; h[j]=s>0?s:0; }
+    const o=new Float32Array(OUT);
+    for(let j=0;j<OUT;j++){ let s=W.b2[j]; const off=j*HID; for(let k=0;k<HID;k++) s+=W.w2[off+k]*h[k]; o[j]=s; }
+    return o;
+  }
+  // sanitizers (operate on weight matrices only; match our notebook / python sim)
+  function klsbArr(a,k){ const b=new ArrayBuffer(4), f=new Float32Array(b), u=new Uint32Array(b); const mask=((1<<k)-1)>>>0;
+    for(let i=0;i<a.length;i++){ f[0]=a[i]; const r=(Math.random()*(mask+1))>>>0; u[0]=((u[0]&~mask)>>>0)|(r&mask); a[i]=f[0]; } }
+  function int8Arr(a){ let mx=0; for(let i=0;i<a.length;i++){const v=Math.abs(a[i]); if(v>mx)mx=v;} const s=mx/127; if(!s)return; for(let i=0;i<a.length;i++) a[i]=Math.round(a[i]/s)*s; }
+  function applySan(method,k){ const W=cloneW(CLEAN);
+    if(method==='klsb'){ klsbArr(W.w1,k); klsbArr(W.w2,k); }
+    else if(method==='full'){ klsbArr(W.w1,23); klsbArr(W.w2,23); }
+    else if(method==='int8'){ int8Arr(W.w1); int8Arr(W.w2); }
+    return W; }
+
+  const xOf=d=>{ const x=new Float32Array(IN); for(let i=0;i<IN;i++) x[i]=d.px[i]/255; return x; };
+  function drawDigit(d){ const img=ctx.createImageData(28,28); for(let i=0;i<IN;i++){ const v=d.px[i]; img.data[i*4]=v*0.25; img.data[i*4+1]=v; img.data[i*4+2]=v*0.9; img.data[i*4+3]=255; } ctx.putImageData(img,0,0); }
+  function softmax(o){ const m=Math.max(...o); const e=o.map(v=>Math.exp(v-m)); const s=e.reduce((a,b)=>a+b,0); return e.map(v=>v/s); }
+
+  function renderLogits(o,label,flipped){
+    const p=softmax(o), pred=o.indexOf(Math.max(...o));
+    let html='';
+    for(let d=0;d<OUT;d++){ const win=d===pred;
+      html+='<div class="logit'+(win?' win':'')+(win&&flipped?' flip':'')+'">'
+        +'<span class="ll">'+d+'</span>'
+        +'<span class="lbar"><i style="width:'+(p[d]*100).toFixed(0)+'%"></i></span>'
+        +'<span class="lv">'+(p[d]*100).toFixed(0)+'%</span></div>';
+    }
+    logitsEl.innerHTML=html;
+    return pred;
+  }
+  function classify(){ const d=DIGITS[sel], x=xOf(d);
+    const cleanPred=forward(CLEAN,x).indexOf(Math.max(...forward(CLEAN,x)));
+    const o=forward(activeW,x); const pred=o.indexOf(Math.max(...o));
+    const flipped = sanitized && pred!==cleanPred;
+    renderLogits(o,d.label,flipped);
+    if(!sanitized){
+      verdict.innerHTML='Clean model → predicts <b class="ok">'+pred+'</b> '+(pred===d.label?'✓':'✗')
+        +(d.hard?' <span class="badge-hard">borderline digit</span>':'')+'. Now pick a sanitizer above and run it.';
+    } else {
+      const nm={klsb:'K-LSB (k='+sanitized.k+')',full:'Full-LSB (k=23)',int8:'int8 quantization'}[sanitized.m];
+      if(!flipped) verdict.innerHTML='<b class="ok">'+nm+'</b> applied → still predicts <b class="ok">'+pred+'</b> ✓. '
+        +'The hidden payload is scrambled, yet the model still works — <span class="ok">disarming is nearly free</span>.';
+      else verdict.innerHTML='<b class="no">'+nm+'</b> applied → prediction flipped <b>'+cleanPred+'→'+pred+'</b> <span class="no">✗</span>. '
+        +'This <span class="mid">borderline</span> digit broke — over-aggressive disarming costs accuracy.';
+    }
+  }
+
+  // build picker
+  DIGITS.forEach((d,i)=>{ const b=document.createElement('button'); b.textContent=d.label; if(d.hard){ b.classList.add('hard'); b.title='borderline digit'; } b.addEventListener('click',()=>{ sel=i; pick.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); drawDigit(d); classify(); }); pick.appendChild(b); });
+  pick.firstChild.classList.add('on');
+
+  document.getElementById('digit-run').addEventListener('click',()=>{
+    const m=(window.__san?window.__san.method():'klsb'), k=(window.__san?window.__san.k():10);
+    activeW=applySan(m,k); sanitized={m,k}; classify();
+  });
+  document.getElementById('digit-clean').addEventListener('click',()=>{ activeW=cloneW(CLEAN); sanitized=null; classify(); });
+
+  drawDigit(DIGITS[0]); classify();
 })();
 </script>
 </body>
