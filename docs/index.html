@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost in the Weights 👻</title>
+<meta name="description" content="An interactive console: how attackers hide malware inside the weights of an AI model, and how defenders disarm it. Team 8 — Foundations of Cybersecurity, University of Pavia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ============================= TOKENS ============================= */
+:root{
+  --void:#06080c;
+  --void2:#0a0e15;
+  --ink:#e4f0f1;
+  --malware:#ff3b55;
+  --malware-glow:#ff7a8c;
+  --signal:#3fe9cf;
+  --signal-deep:#2bc6a9;
+  --amber:#ffc155;
+  --steel:#9aadba;
+  --steel-dim:#5c6c7a;
+  --line:rgba(135,165,180,.22);
+  --panel:rgba(12,18,26,.72);
+  --panel-solid:#0b1118;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --ui:'Chakra Petch',system-ui,sans-serif;
+  --maxw:1180px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;background:var(--void);color:var(--ink);
+  font-family:var(--ui);font-weight:400;line-height:1.5;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+/* subtle instrument grid + vignette behind everything */
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(120% 80% at 50% -5%, rgba(63,233,207,.10), transparent 55%),
+    radial-gradient(110% 75% at 50% 112%, rgba(255,59,85,.09), transparent 55%),
+    radial-gradient(60% 50% at 85% 40%, rgba(63,233,207,.04), transparent 70%),
+    linear-gradient(transparent 0 2px, rgba(135,165,180,.016) 2px 3px);
+  background-size:auto,auto,auto,100% 3px;
+}
+
+a{color:inherit}
+h1,h2,h3{font-weight:600;line-height:1.08;margin:0}
+p{margin:0 0 1em}
+.mono{font-family:var(--mono)}
+
+/* ============================= TOP STATUS BAR ============================= */
+.statusbar{
+  position:fixed;top:0;left:0;right:0;z-index:40;
+  display:flex;align-items:center;gap:0;
+  height:42px;padding:0 14px;
+  background:linear-gradient(180deg,rgba(6,8,12,.94),rgba(6,8,12,.78));
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(8px);font-family:var(--mono);font-size:11.5px;
+}
+.statusbar .seg{display:flex;align-items:center;gap:7px;padding:0 14px;white-space:nowrap;color:var(--steel)}
+.statusbar .seg + .seg{border-left:1px solid var(--line)}
+.statusbar .seg b{color:var(--ink);font-weight:500}
+.statusbar .dot{width:7px;height:7px;border-radius:50%;background:var(--signal);box-shadow:0 0 8px var(--signal)}
+.statusbar .seg.malware .dot{background:var(--steel-dim);box-shadow:none}
+.statusbar.infected .seg.malware .dot{background:var(--malware);box-shadow:0 0 10px var(--malware);animation:blip 1.1s steps(1) infinite}
+.statusbar.infected .seg.malware b{color:var(--malware-glow)}
+@keyframes blip{50%{opacity:.35}}
+.statusbar .brandmark{color:var(--signal);font-weight:700;letter-spacing:.5px;padding-right:0}
+.statusbar .grow{flex:1}
+.statusbar .acc b{color:var(--amber)}
+@media (max-width:720px){.statusbar .seg.hideSmall{display:none}}
+
+/* ============================= SIDE PROGRESS NAV ============================= */
+nav.console{
+  position:fixed;z-index:35;left:14px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:2px;font-family:var(--mono);font-size:11px;
+}
+nav.console a{
+  text-decoration:none;color:var(--steel);display:flex;align-items:center;gap:9px;
+  padding:4px 8px;border-radius:5px;border:1px solid transparent;transition:.18s;
+}
+nav.console a .tick{width:16px;height:1px;background:var(--steel-dim);transition:.18s}
+nav.console a:hover{color:var(--ink)}
+nav.console a.on{color:var(--signal);background:rgba(53,224,198,.06);border-color:rgba(53,224,198,.22)}
+nav.console a.on .tick{width:26px;background:var(--signal);box-shadow:0 0 8px var(--signal)}
+nav.console a .lbl{opacity:0;transform:translateX(-4px);transition:.18s;pointer-events:none}
+nav.console a:hover .lbl,nav.console a.on .lbl{opacity:1;transform:none}
+@media (max-width:980px){nav.console{display:none}}
+
+/* ============================= LAYOUT ============================= */
+main{position:relative;z-index:10}
+section{position:relative;max-width:var(--maxw);margin:0 auto;padding:7vh 24px}
+.wrap{max-width:860px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.5px;color:var(--steel);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.eyebrow .idx{color:var(--signal)}
+.eyebrow.red .idx{color:var(--malware)}
+h2.head{font-size:clamp(28px,4.4vw,46px);letter-spacing:-.5px;margin-bottom:.4em}
+.lede{font-size:clamp(17px,2.1vw,21px);color:#aec3c6;max-width:60ch;font-weight:300}
+.sub{color:var(--steel);max-width:62ch}
+
+/* glass panel */
+.panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  backdrop-filter:blur(10px);padding:22px;
+}
+.panel.red{border-color:rgba(255,43,71,.28);box-shadow:0 0 0 1px rgba(255,43,71,.05),0 24px 60px -30px rgba(255,43,71,.35)}
+.panel.teal{border-color:rgba(53,224,198,.28);box-shadow:0 0 0 1px rgba(53,224,198,.05),0 24px 60px -30px rgba(53,224,198,.3)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+
+/* ============================= HERO ============================= */
+#hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;max-width:var(--maxw)}
+#hero .kicker{font-family:var(--mono);color:var(--steel);font-size:13px;letter-spacing:1px;margin-bottom:22px}
+#hero h1{
+  font-size:clamp(42px,9vw,112px);font-weight:700;letter-spacing:-2px;line-height:.92;
+  text-shadow:0 0 42px rgba(53,224,198,.18);
+}
+#hero h1 .skull{display:inline-block;filter:drop-shadow(0 0 18px rgba(255,43,71,.6));transform:translateY(4px)}
+#hero .tag{margin-top:26px;font-size:clamp(17px,2.4vw,23px);color:#b8cccd;max-width:30ch;font-weight:300}
+#hero .tag b{color:var(--malware);font-weight:500}
+#hero .scrollcue{margin-top:52px;font-family:var(--mono);font-size:12px;color:var(--steel);display:flex;align-items:center;gap:12px}
+#hero .scrollcue .bar{position:relative;width:90px;height:1px;background:var(--steel-dim);overflow:hidden}
+#hero .scrollcue .bar::after{content:"";position:absolute;inset:0;width:30%;background:var(--signal);box-shadow:0 0 8px var(--signal);animation:slide 2.4s ease-in-out infinite}
+@keyframes slide{0%{left:-30%}100%{left:100%}}
+.credit{margin-top:40px;font-family:var(--mono);font-size:12px;color:var(--steel-dim);line-height:1.8}
+.credit b{color:var(--steel)}
+
+/* ============================= BIT STRIP (float32) ============================= */
+.bitstrip{display:flex;gap:3px;flex-wrap:nowrap;font-family:var(--mono);user-select:none;margin:6px 0 4px;overflow-x:auto;padding-bottom:6px}
+.bit{
+  flex:1 0 auto;min-width:21px;height:46px;border-radius:5px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;
+  border:1px solid var(--steel-dim);background:#0c131b;color:var(--steel);
+  transition:transform .08s, background .15s, color .15s, box-shadow .15s;position:relative;
+}
+.bit:hover{transform:translateY(-3px)}
+.bit.one{color:#06080c}
+.bit.z-safe{border-color:rgba(53,224,198,.4)}
+.bit.z-safe.one{background:var(--signal);box-shadow:0 0 12px rgba(53,224,198,.5)}
+.bit.z-warn{border-color:rgba(255,180,58,.4)}
+.bit.z-warn.one{background:var(--amber);box-shadow:0 0 12px rgba(255,180,58,.45)}
+.bit.z-crit{border-color:rgba(255,43,71,.45)}
+.bit.z-crit.one{background:var(--malware);color:#fff;box-shadow:0 0 14px rgba(255,43,71,.55)}
+.zonebar{display:flex;gap:3px;font-family:var(--mono);font-size:10px;margin-top:2px}
+.zonebar span{text-align:center;padding:3px 0;border-radius:4px;letter-spacing:.3px}
+.zb-sign{flex:1 0 auto;min-width:21px;color:var(--malware);border:1px solid rgba(255,43,71,.3)}
+.zb-exp{flex:8 0 auto;color:var(--amber);border:1px solid rgba(255,180,58,.28)}
+.zb-man{flex:23 0 auto;color:var(--signal);border:1px solid rgba(53,224,198,.28)}
+.readout{display:flex;gap:26px;flex-wrap:wrap;font-family:var(--mono);margin-top:16px;align-items:flex-end}
+.readout .k{font-size:11px;color:var(--steel);display:block;margin-bottom:3px;letter-spacing:.4px}
+.readout .v{font-size:22px;font-weight:700}
+.readout .v.val{color:var(--ink)}
+.readout .v.delta{color:var(--amber)}
+.healthwrap{flex:1;min-width:180px}
+.health{height:10px;border-radius:6px;background:#0c131b;border:1px solid var(--steel-dim);overflow:hidden;margin-top:6px}
+.health i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--malware),var(--amber) 55%,var(--signal));transition:width .3s, filter .3s}
+.hint{font-family:var(--mono);font-size:12px;color:var(--steel);margin-top:14px}
+.hint b{color:var(--signal)}
+
+/* ============================= CONTROLS ============================= */
+.btn{
+  font-family:var(--ui);font-weight:600;font-size:14.5px;letter-spacing:.2px;
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(214,228,230,.07);color:var(--ink);border:1.5px solid var(--steel);
+  padding:12px 20px;border-radius:10px;cursor:pointer;transition:.16s;
+}
+.btn:hover{border-color:var(--ink);background:rgba(214,228,230,.14);transform:translateY(-1px)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--signal);outline-offset:3px}
+.btn.attack{border-color:var(--malware);color:#fff;background:rgba(255,59,85,.18)}
+.btn.attack:hover{background:rgba(255,59,85,.3);box-shadow:0 0 22px -6px var(--malware)}
+.btn.defend{border-color:var(--signal);color:#04130f;background:var(--signal);font-weight:700}
+.btn.defend:hover{box-shadow:0 0 26px -4px var(--signal);transform:translateY(-1px)}
+.btn.ghost{border-color:var(--steel-dim);color:var(--steel);background:transparent}
+.btn.ghost:hover{color:var(--ink);border-color:var(--steel);background:rgba(214,228,230,.06)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btnrow{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;align-items:center}
+label.fieldlbl{font-family:var(--mono);font-size:12.5px;color:var(--steel);display:block;margin-bottom:10px;letter-spacing:.3px}
+
+/* interactive affordance cue */
+.tapcue{font-family:var(--mono);font-size:12px;color:var(--signal);margin-bottom:12px;display:inline-flex;align-items:center;gap:9px}
+.tapcue::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--signal);box-shadow:0 0 10px var(--signal);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3;transform:scale(.65)}}
+@media (prefers-reduced-motion:reduce){.tapcue::before{animation:none}}
+
+/* range slider — clearly draggable */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:999px;
+  background:linear-gradient(90deg,var(--malware),var(--steel-dim));outline:none;cursor:pointer;margin:6px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+  background:var(--malware);border:4px solid var(--panel-solid);
+  box-shadow:0 0 0 2px var(--malware),0 0 16px rgba(255,59,85,.7);cursor:grab;transition:transform .1s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.12)}
+input[type=range]::-webkit-slider-thumb:active{cursor:grabbing}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--malware);
+  border:4px solid var(--panel-solid);box-shadow:0 0 0 2px var(--malware);cursor:grab}
+input[type=range]:focus-visible{outline:2px solid var(--signal);outline-offset:4px}
+.rangeticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--steel);margin-top:4px}
+
+/* meters */
+.meters{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+@media (max-width:560px){.meters{grid-template-columns:1fr}}
+.meter{background:#0a1017;border:1px solid var(--line);border-radius:10px;padding:14px}
+.meter .mk{font-family:var(--mono);font-size:10.5px;color:var(--steel);letter-spacing:.4px;text-transform:uppercase}
+.meter .mv{font-family:var(--mono);font-size:26px;font-weight:700;margin-top:6px;transition:color .25s}
+.meter .track{height:6px;border-radius:4px;background:#0c131b;margin-top:10px;overflow:hidden}
+.meter .track i{display:block;height:100%;transition:width .5s ease}
+.mv.good{color:var(--signal)} .track i.good{background:var(--signal)}
+.mv.bad{color:var(--malware)} .track i.bad{background:var(--malware)}
+.mv.warnc{color:var(--amber)} .track i.warnc{background:var(--amber)}
+
+/* hex dump / payload stream */
+.hexdump{font-family:var(--mono);font-size:12.5px;line-height:1.85;background:#080d13;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;white-space:nowrap}
+.hexdump .addr{color:var(--steel-dim)}
+.hexdump .cleanb{color:var(--signal-deep)}
+.hexdump .mal{color:var(--malware);text-shadow:0 0 8px rgba(255,43,71,.5)}
+.hexdump .scrambled{color:var(--amber)}
+.payload-chip{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:12px;color:var(--malware-glow);border:1px solid rgba(255,43,71,.35);background:rgba(255,43,71,.07);padding:5px 11px;border-radius:999px}
+
+/* capacity bars */
+.capbars{display:flex;gap:18px;align-items:flex-end;height:150px;margin:22px 0 8px}
+.capbar{flex:1;display:flex;flex-direction:column;align-items:center;gap:10px;height:100%;justify-content:flex-end}
+.capbar .col{width:100%;max-width:120px;border-radius:7px 7px 0 0;position:relative;transition:height .5s}
+.capbar.fc .col{background:linear-gradient(180deg,var(--signal),var(--signal-deep));box-shadow:0 0 24px rgba(53,224,198,.3)}
+.capbar.cv .col{background:linear-gradient(180deg,#2c3a47,#1a242e)}
+.capbar .cap-n{font-family:var(--mono);font-size:13px;font-weight:700}
+.capbar.fc .cap-n{color:var(--signal)} .capbar.cv .cap-n{color:var(--steel)}
+.capbar .cap-l{font-family:var(--ui);font-size:13px;color:var(--ink);text-align:center}
+.capbar .cap-s{font-family:var(--mono);font-size:11px;color:var(--steel)}
+
+/* comparison table */
+.ctable{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;overflow:hidden;border-radius:12px}
+.ctable th,.ctable td{padding:13px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.ctable thead th{font-family:var(--mono);font-size:11px;letter-spacing:.4px;color:var(--steel);text-transform:uppercase;font-weight:500;background:#0a1017}
+.ctable tbody th{font-weight:600;font-family:var(--ui)}
+.ctable .m1{color:var(--malware-glow)} .ctable .m2{color:#e4b4bd} .ctable .m3{color:var(--signal)}
+.ctable td.good{color:var(--signal);font-weight:600}
+.ctable td.bad{color:var(--malware);font-weight:600}
+.ctable td.mid{color:var(--amber)}
+.pill{font-family:var(--mono);font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+
+/* robustness toggles */
+.robust{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.robust button{
+  font-family:var(--mono);font-size:13px;padding:10px 16px;border-radius:999px;cursor:pointer;
+  background:#0d1620;border:1.5px solid var(--steel);color:var(--ink);transition:.16s;display:flex;gap:8px;align-items:center;
+}
+.robust button:hover{color:var(--signal);border-color:var(--signal);background:rgba(63,233,207,.08)}
+.robust button.hit{border-color:var(--signal);color:var(--signal);background:rgba(53,224,198,.08)}
+.robust .verdict{font-family:var(--mono);font-size:13px;margin-top:16px;min-height:22px}
+.robust .verdict .ok{color:var(--signal)} .robust .verdict .no{color:var(--malware)}
+
+/* defender method selector */
+.seg-select{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.seg-select button{
+  font-family:var(--ui);font-weight:600;font-size:14px;padding:13px 16px;border-radius:10px;cursor:pointer;
+  background:#0d1620;border:1.5px solid var(--steel);color:var(--ink);transition:.16s;text-align:left;flex:1;min-width:160px;
+}
+.seg-select button small{display:block;font-weight:400;font-size:11.5px;font-family:var(--mono);color:var(--steel);margin-top:3px}
+.seg-select button:hover{color:var(--ink);border-color:var(--steel)}
+.seg-select button.on{border-color:var(--signal);color:var(--signal);background:rgba(53,224,198,.08)}
+.seg-select button.on small{color:var(--signal-deep)}
+
+.verdictcard{font-family:var(--mono);font-size:13.5px;line-height:1.6;border-left:2px solid var(--signal);padding:4px 0 4px 16px;margin-top:20px;color:#aec3c6}
+.verdictcard b.ok{color:var(--signal)} .verdictcard b.no{color:var(--malware)} .verdictcard b.mid{color:var(--amber)}
+
+/* takeaways */
+.takeaways{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:10px}
+@media (max-width:680px){.takeaways{grid-template-columns:1fr}}
+.take{padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.take .n{font-family:var(--mono);font-size:12px;color:var(--signal);margin-bottom:8px}
+.take p{margin:0;color:#b6c9cb;font-size:15px}
+.take.warn{border-color:rgba(255,43,71,.25)} .take.warn .n{color:var(--malware-glow)}
+
+.foot{max-width:var(--maxw);margin:0 auto;padding:40px 24px 80px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12.5px;color:var(--steel);line-height:1.9}
+.foot a{color:var(--signal);text-decoration:none;border-bottom:1px solid rgba(53,224,198,.3)}
+.foot .refs{margin-top:14px;color:var(--steel-dim)}
+
+/* ---- neural-net diagrams (SVG, embedding + capacity only) ---- */
+.archpair{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:4px 0 16px}
+@media (max-width:680px){.archpair{grid-template-columns:1fr}}
+.archcard{background:#0a1017;border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:9px}
+.archcard .atitle{font-family:var(--ui);font-weight:600;font-size:15px}
+.archcard.fc .atitle{color:var(--signal)} .archcard.cv .atitle{color:var(--amber)}
+.archcard .abadge{font-family:var(--mono);font-size:12.5px;color:var(--ink);display:flex;align-items:baseline;gap:8px}
+.archcard .abadge b{font-size:18px}
+.archcard.fc .abadge b{color:var(--signal)} .archcard.cv .abadge b{color:var(--amber)}
+.archcard .asub{font-family:var(--mono);font-size:11.5px;color:var(--steel);line-height:1.5}
+.nnblock{background:#0a1017;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.nnhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px;flex-wrap:wrap}
+.nncaption{font-family:var(--mono);font-size:12.5px;color:#c6d6d8;max-width:62ch}
+.nncaption .accent-r{color:var(--malware-glow);font-weight:500} .nncaption .accent-t{color:var(--signal);font-weight:500}
+.btn.small{padding:7px 13px;font-size:12.5px}
+svg.fcnet,svg.convnet{width:100%;height:auto;display:block}
+.fcnet .edge{stroke:var(--signal);stroke-width:1.1;opacity:.26;transition:stroke .4s,opacity .4s,stroke-width .4s}
+.fcnet .edge.on{opacity:.5}
+.fcnet .edge.mal{stroke:var(--malware);opacity:1;stroke-width:2.2;filter:drop-shadow(0 0 4px rgba(255,59,85,.85))}
+.fcnet .edge.scan{stroke:#eafdfa;opacity:.95;stroke-width:1.6}
+.fcnet .edge.haze{stroke:var(--malware);stroke-width:1.3;opacity:.42;animation:hazepulse 2.2s ease-in-out infinite}
+@keyframes hazepulse{0%,100%{opacity:.3}50%{opacity:.52}}
+@media (prefers-reduced-motion:reduce){.fcnet .edge.haze{animation:none;opacity:.42}}
+.fcnet .node{fill:var(--void2);stroke:var(--signal);stroke-width:1.6}
+.fcnet .match{fill:none;stroke:var(--amber);stroke-width:2}
+.convnet .cell{fill:var(--void2);stroke:var(--signal);stroke-width:1.2;opacity:.5}
+.convnet .kernel{fill:rgba(255,193,85,.1);stroke:var(--amber);stroke-width:2}
+.convnet .kernel.ghost{fill:none;stroke-dasharray:4 4;opacity:.45}
+.convnet .kw{fill:var(--amber)}
+.convnet .outnode{fill:var(--void2);stroke:var(--amber);stroke-width:2}
+.convnet .clink{stroke:var(--amber);stroke-width:1.2;opacity:.55}
+
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease, transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+
+::selection{background:rgba(255,43,71,.35);color:#fff}
+</style>
+</head>
+<body>
+
+<!-- ===================== TOP STATUS BAR ===================== -->
+<div class="statusbar" id="statusbar">
+  <span class="seg"><span class="brandmark">◢ WEIGHT-SCOPE</span></span>
+  <span class="seg hideSmall"><span class="dot"></span> MODEL <b>NetFC</b></span>
+  <span class="seg hideSmall">PARAMS <b>25,450</b></span>
+  <span class="seg acc">ACC <b id="st-acc">94.60%</b></span>
+  <span class="grow"></span>
+  <span class="seg malware">MALWARE <b id="st-mal">none</b> <span class="dot"></span></span>
+</div>
+
+<!-- ===================== SIDE NAV ===================== -->
+<nav class="console" id="nav">
+  <a href="#hero" data-s="hero"><span class="tick"></span><span class="lbl">00 · start</span></a>
+  <a href="#anatomy" data-s="anatomy"><span class="tick"></span><span class="lbl">01 · the weight</span></a>
+  <a href="#capacity" data-s="capacity"><span class="tick"></span><span class="lbl">02 · capacity</span></a>
+  <a href="#lsb" data-s="lsb"><span class="tick"></span><span class="lbl">03 · LSB attack</span></a>
+  <a href="#valuemap" data-s="valuemap"><span class="tick"></span><span class="lbl">04 · value-map</span></a>
+  <a href="#maleficnet" data-s="maleficnet"><span class="tick"></span><span class="lbl">05 · MaleficNet</span></a>
+  <a href="#compare" data-s="compare"><span class="tick"></span><span class="lbl">06 · compare</span></a>
+  <a href="#defense" data-s="defense"><span class="tick"></span><span class="lbl">07 · disarm</span></a>
+  <a href="#outro" data-s="outro"><span class="tick"></span><span class="lbl">08 · verdict</span></a>
+</nav>
+
+<main>
+
+<!-- ===================== HERO ===================== -->
+<section id="hero" data-scene="clean">
+  <div class="kicker">FOUNDATIONS OF CYBERSECURITY · UNIVERSITY OF PAVIA · TEAM 8</div>
+  <h1>Ghost in<br>the Weights <span class="skull">👻</span></h1>
+  <p class="tag">An AI model is just numbers. Those numbers can <b>smuggle malware</b> — and the model still works perfectly.</p>
+  <div class="scrollcue"><span class="bar"></span> scroll to open the scope</div>
+  <div class="credit">
+    <b>Team 8</b> — Lorenzo Reale · Stavros Nikolaidis · Davide Amadei<br>
+    An interactive companion to our talk on <b>steganography in neural-network weights</b>.
+  </div>
+</section>
+
+<!-- ===================== 01 · ANATOMY ===================== -->
+<section id="anatomy" data-scene="clean">
+  <div class="wrap reveal">
+    <div class="eyebrow"><span class="idx">01</span> ANATOMY OF A SINGLE WEIGHT</div>
+    <h2 class="head">Where do you hide a ghost?</h2>
+    <p class="lede">Every weight is a 32-bit <span class="mono">float32</span>: <b>1 sign</b> bit, <b>8 exponent</b> bits, <b>23 mantissa</b> bits. Click any bit to flip it and watch what happens to the number — and to the model's health.</p>
+  </div>
+
+  <div class="panel reveal" style="margin-top:26px">
+    <div class="tapcue">click any bit below to flip it</div>
+    <div class="bitstrip" id="bitstrip" aria-label="32-bit float, click a bit to flip"></div>
+    <div class="zonebar">
+      <span class="zb-sign">S</span>
+      <span class="zb-exp">EXPONENT · 8</span>
+      <span class="zb-man">MANTISSA · 23 &nbsp;—&nbsp; the hidden channel lives in the low bits</span>
+    </div>
+
+    <div class="readout">
+      <div><span class="k">WEIGHT VALUE</span><span class="v val mono" id="ro-val">0.0734000</span></div>
+      <div><span class="k">CHANGE vs ORIGINAL</span><span class="v delta mono" id="ro-delta">0.0000%</span></div>
+      <div class="healthwrap">
+        <span class="k mono" id="ro-health-lbl">MODEL HEALTH · 100%</span>
+        <div class="health"><i id="ro-health" style="width:100%"></i></div>
+      </div>
+    </div>
+    <div class="hint" id="anatomy-hint">Try the <b>low mantissa</b> bits (teal, right side): the value barely moves. Now try the <b>exponent or sign</b> (red/amber, left): the model breaks instantly. That gap is the whole attack.</div>
+    <div class="btnrow"><button class="btn ghost" id="bit-reset">↺ reset weight</button></div>
+  </div>
+</section>
+
+<!-- ===================== 02 · CAPACITY ===================== -->
+<section id="capacity" data-scene="clean">
+  <div class="wrap reveal">
+    <div class="eyebrow"><span class="idx">02</span> HOW MUCH CAN YOU HIDE</div>
+    <h2 class="head">More weights, more room</h2>
+    <p class="lede">Only the low bits are usable — so capacity comes from having <b>many</b> weights. Fully-connected layers give every connection its own weight. Convolutions reuse one tiny filter everywhere, so they hold far less.</p>
+  </div>
+  <div class="panel reveal" style="margin-top:24px">
+    <div class="archpair">
+      <div class="archcard fc">
+        <div class="atitle">Fully-connected layer</div>
+        <div id="net-cap-fc"></div>
+        <div class="abadge"><b>50,176</b> unique weights</div>
+        <div class="asub">784 × 64 — every input–output pair gets its own weight. Huge hiding space.</div>
+      </div>
+      <div class="archcard cv">
+        <div class="atitle">Convolutional filter</div>
+        <div id="net-cap-cv"></div>
+        <div class="abadge"><b>9</b> unique weights <span style="color:var(--steel)">· reused everywhere</span></div>
+        <div class="asub">one 3×3 kernel slides across all inputs — the same 9 numbers, so almost nowhere to hide.</div>
+      </div>
+    </div>
+    <p class="sub mono" style="font-size:12.5px">Same job, ~5,500× the hiding capacity. Our demo model <b style="color:var(--signal)">NetFC</b> (784→32→10) carries 25,450 weights — tens of kilobytes of free space in the low bytes alone.</p>
+  </div>
+</section>
+
+<!-- ===================== 03 · LSB ===================== -->
+<section id="lsb" data-scene="lsb">
+  <div class="wrap reveal">
+    <div class="eyebrow red"><span class="idx">03</span> ATTACK 01 · DIRECT SUBSTITUTION</div>
+    <h2 class="head">LSB — overwrite the low bytes</h2>
+    <p class="lede">The bluntest attack: march through the weights and overwrite the <b>lowest byte</b> of each with a byte of malware. Simple, high-capacity, no side information needed.</p>
+  </div>
+
+  <div class="panel red reveal" style="margin-top:24px">
+    <div class="payload-chip">💀 payload.bin · <span id="lsb-payload-size">74</span> bytes</div>
+    <div class="hexdump" id="lsb-hex" style="margin-top:14px"></div>
+
+    <div class="nnblock" style="margin-top:16px">
+      <div class="nnhead">
+        <div class="nncaption">Those bytes overwrite the <span class="accent-r">low byte of successive weights</span> — a visible run of infected connections.</div>
+        <button class="btn ghost small" data-replay="lsb">↺ replay</button>
+      </div>
+      <div id="net-lsb"></div>
+    </div>
+
+    <div style="margin-top:22px">
+      <label class="fieldlbl">◀ DRAG ▶ &nbsp; EMBEDDING DEPTH — bytes overwritten per weight: <b class="mono" id="lsb-depth-val" style="color:var(--malware-glow)">1</b></label>
+      <input type="range" id="lsb-depth" min="1" max="3" step="1" value="1">
+      <div class="rangeticks"><span>1 byte · safe</span><span>2 bytes</span><span>3 bytes · cliff</span></div>
+    </div>
+
+    <div class="meters">
+      <div class="meter"><div class="mk">Capacity</div><div class="mv mono good" id="lsb-cap">24.9 KB</div><div class="track"><i class="good" id="lsb-cap-bar" style="width:33%"></i></div></div>
+      <div class="meter"><div class="mk">Accuracy</div><div class="mv mono good" id="lsb-acc">94.60%</div><div class="track"><i class="good" id="lsb-acc-bar" style="width:100%"></i></div></div>
+      <div class="meter"><div class="mk">Weight drift</div><div class="mv mono good" id="lsb-drift">0.003%</div><div class="track"><i class="good" id="lsb-drift-bar" style="width:6%"></i></div></div>
+    </div>
+    <div class="verdictcard" id="lsb-verdict">At <b class="ok">1 byte/weight</b>, 25,450 weights hold ~24.9&nbsp;KB and accuracy never moves. Payload <b>length is free</b> — the cliff only appears when you write <b>deeper</b> into each weight.</div>
+  </div>
+  <p class="sub reveal" style="margin-top:16px;font-size:13.5px">Cheap and roomy — but the <b style="color:var(--malware)">most fragile</b>: any retraining or quantization wipes it, and simple bit-statistics expose it. <span class="mono" style="color:var(--steel)">[EvilModel, Wang et al. 2021]</span></p>
+</section>
+
+<!-- ===================== 04 · VALUE-MAPPING ===================== -->
+<section id="valuemap" data-scene="valuemap">
+  <div class="wrap reveal">
+    <div class="eyebrow red"><span class="idx">04</span> ATTACK 02 · MAPPING</div>
+    <h2 class="head">Value-mapping — change nothing</h2>
+    <p class="lede">Why alter a weight when the byte you want is probably already there? Value-mapping <b>searches</b> the model for weights whose low byte already equals each malware byte, and ships their indices instead. The model stays <b>byte-for-byte identical</b>.</p>
+  </div>
+
+  <div class="panel reveal" style="margin-top:24px">
+    <div class="nnblock" style="margin-bottom:16px">
+      <div class="nnhead">
+        <div class="nncaption">The weights are <span class="accent-t">never changed</span> — they stay teal. The attacker only records which ones already match (amber rings).</div>
+        <button class="btn ghost small" data-replay="valuemap">↺ replay</button>
+      </div>
+      <div id="net-valuemap"></div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label class="fieldlbl">💀 MALWARE BYTES (what we want to hide)</label>
+        <div class="hexdump" id="vm-payload"></div>
+        <label class="fieldlbl" style="margin-top:16px">↳ INDEX MAP (what we actually ship)</label>
+        <div class="hexdump" id="vm-map"></div>
+      </div>
+      <div>
+        <div class="meters" style="grid-template-columns:1fr;gap:12px">
+          <div class="meter"><div class="mk">Weights changed</div><div class="mv mono good">0</div><div class="track"><i class="good" style="width:0%"></i></div></div>
+          <div class="meter"><div class="mk">Accuracy</div><div class="mv mono good">94.60%</div><div class="track"><i class="good" style="width:100%"></i></div></div>
+          <div class="meter"><div class="mk">Side-info to ship</div><div class="mv mono warnc">148 B</div><div class="track"><i class="warnc" style="width:66%"></i></div></div>
+        </div>
+        <div class="verdictcard" style="border-color:var(--amber)">Perfectly stealthy inside the model — <b class="ok">zero</b> weight change — but you must smuggle out an index map that is <b class="mid">~2× the payload size</b>. Stealth bought with inefficiency. <span style="color:var(--steel)">[StegoNet, Liu et al. 2020]</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="sub reveal" style="margin-top:16px;font-size:13.5px">Notice the field above stays <b style="color:var(--signal)">teal</b>: the weights never turn red, because the attacker never touched them.</p>
+</section>
+
+<!-- ===================== 05 · MALEFICNET ===================== -->
+<section id="maleficnet" data-scene="maleficnet">
+  <div class="wrap reveal">
+    <div class="eyebrow red"><span class="idx">05</span> ATTACK 03 · ROBUST EMBEDDING</div>
+    <h2 class="head">MaleficNet — hide in the noise</h2>
+    <p class="lede">The sophisticated one. Spread the malware across <b>every</b> weight as a faint, low-amplitude signal (CDMA, like cell towers sharing a frequency), wrapped in <b>LDPC error-correcting codes</b>. Each weight barely twitches — yet the payload <b>survives</b> the very attacks that erase the others.</p>
+  </div>
+
+  <div class="panel red reveal" style="margin-top:24px">
+    <div class="nnblock" style="margin-bottom:16px">
+      <div class="nnhead">
+        <div class="nncaption">A faint malware signal is spread across <span class="accent-r">every weight at once</span> — each barely tinted, no hotspot to find.</div>
+        <button class="btn ghost small" data-replay="maleficnet">↺ replay</button>
+      </div>
+      <div id="net-maleficnet"></div>
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="meters" style="grid-template-columns:1fr;gap:12px">
+          <div class="meter"><div class="mk">Spread across</div><div class="mv mono bad">all 25,450</div></div>
+          <div class="meter"><div class="mk">Max weight nudge (γ=0.001)</div><div class="mv mono good">≤ 0.15</div><div class="track"><i class="good" style="width:12%"></i></div></div>
+          <div class="meter"><div class="mk">Accuracy</div><div class="mv mono warnc">92.76%</div><div class="track"><i class="warnc" style="width:92%"></i></div></div>
+        </div>
+      </div>
+      <div>
+        <label class="fieldlbl">ROBUSTNESS — hit the infected model, then re-extract:</label>
+        <div class="robust" id="mnet-robust">
+          <button data-op="prune">✂ prune 20%</button>
+          <button data-op="noise">📻 add noise</button>
+          <button data-op="fp16">½ fp16 cast</button>
+          <button data-op="int8">▣ int8 quant</button>
+        </div>
+        <div class="verdict" id="mnet-verdict">Apply an attack above — LDPC repairs the signal and the malware comes back <span class="ok">intact</span>.</div>
+        <div class="verdictcard" style="margin-top:14px">The same four operations <b class="no">destroy</b> LSB and value-mapping. Only the signal-coded payload survives. <span style="color:var(--steel)">[MaleficNet, Hitaj et al. 2022]</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="sub reveal" style="margin-top:16px;font-size:13.5px">The field now has a faint red haze across <b>all</b> of it — no hotspot to find. Side information is just a secret <b class="mono" style="color:var(--malware-glow)">key</b>.</p>
+</section>
+
+<!-- ===================== 06 · COMPARE ===================== -->
+<section id="compare" data-scene="maleficnet">
+  <div class="wrap reveal">
+    <div class="eyebrow"><span class="idx">06</span> ATTACKER'S TRADE-OFF</div>
+    <h2 class="head">No method wins on everything</h2>
+    <p class="lede">Same 74-byte payload, three ways. Then we cast the model to fp16 — a routine, cheap operation — and see what's left.</p>
+  </div>
+  <div class="panel reveal" style="margin-top:24px;overflow-x:auto">
+    <table class="ctable">
+      <thead><tr><th>Method</th><th>Capacity</th><th>Weights changed</th><th>Side info</th><th>Detectability</th><th>Survives fp16</th></tr></thead>
+      <tbody>
+        <tr>
+          <th class="m1">💀 LSB substitution</th>
+          <td class="good">High</td><td>78</td><td>none</td>
+          <td class="bad">High</td>
+          <td class="bad"><span class="pill">✗ erased</span></td>
+        </tr>
+        <tr>
+          <th class="m2">💀 Value-mapping</th>
+          <td class="mid">Low</td><td>0</td><td>index map (2×)</td>
+          <td class="good">Low</td>
+          <td class="bad"><span class="pill">✗ erased</span></td>
+        </tr>
+        <tr>
+          <th class="m3">💀 MaleficNet</th>
+          <td class="good">High</td><td>all (≤0.15)</td><td>key</td>
+          <td class="good">Low</td>
+          <td class="good"><span class="pill">✓ survives</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="sub reveal" style="margin-top:16px;font-size:13.5px">Only the robust method lives through sanitization. Which is exactly where the <b style="color:var(--signal)">defender</b> comes in.</p>
+</section>
+
+<!-- ===================== 07 · DEFENSE ===================== -->
+<section id="defense" data-scene="sanitize">
+  <div class="wrap reveal">
+    <div class="eyebrow" style="color:var(--signal)"><span class="idx" style="color:var(--signal)">07</span> DEFENDER · CONTENT DISARM &amp; RECONSTRUCTION</div>
+    <h2 class="head">Scramble the hiding space</h2>
+    <p class="lede">You don't need to <i>find</i> the malware to kill it. Just perturb the low bits — where any payload must live — without breaking the model. Pick a disarm operation and run it on the infected model.</p>
+  </div>
+
+  <div class="panel teal reveal" style="margin-top:24px">
+    <div class="tapcue" style="color:var(--signal)">1 · choose a sanitizer &nbsp;→&nbsp; 2 · press run</div>
+    <div class="seg-select" id="san-select">
+      <button data-m="klsb" class="on">K-LSB prevention <small>randomize the lowest k bits</small></button>
+      <button data-m="full">Full-LSB prevention <small>randomize all mantissa bits</small></button>
+      <button data-m="int8">Model quantization <small>float32 → int8 → back</small></button>
+    </div>
+
+    <div class="btnrow" style="margin-top:0">
+      <button class="btn defend" id="san-run">▶ run sanitizer</button>
+      <button class="btn ghost" id="san-reset">↺ re-infect model</button>
+    </div>
+
+    <div class="meters" style="margin-top:22px">
+      <div class="meter"><div class="mk">Model accuracy</div><div class="mv mono good" id="san-acc">96.6%</div><div class="track"><i class="good" id="san-acc-bar" style="width:96%"></i></div></div>
+      <div class="meter"><div class="mk">Hidden bits flipped</div><div class="mv mono good" id="san-ber">0%</div><div class="track"><i class="good" id="san-ber-bar" style="width:0%"></i></div></div>
+      <div class="meter"><div class="mk">Malware status</div><div class="mv mono good" id="san-mal" style="font-size:20px">embedded</div></div>
+    </div>
+
+    <label class="fieldlbl" style="margin-top:20px">RECOVERED WATERMARK</label>
+    <div class="hexdump" id="san-watermark" style="font-size:16px;letter-spacing:2px">A I 4 S S</div>
+
+    <div class="verdictcard" id="san-verdict">Pick a sanitizer and press <b class="ok">run</b>. Watch the trade-off between accuracy kept and malware destroyed.</div>
+  </div>
+</section>
+
+<!-- ===================== 08 · OUTRO ===================== -->
+<section id="outro" data-scene="clean">
+  <div class="wrap reveal">
+    <div class="eyebrow"><span class="idx">08</span> THE VERDICT</div>
+    <h2 class="head">Treat downloaded models as untrusted code</h2>
+  </div>
+  <div class="takeaways reveal">
+    <div class="take warn"><div class="n">01 · the risk</div><p>A model file can carry hidden malware and still score 94.60%. Antivirus scanning the file sees nothing.</p></div>
+    <div class="take warn"><div class="n">02 · the trade-off</div><p>Attackers trade capacity for robustness for stealth — fragile LSB up to sanitization-proof MaleficNet. There's no free lunch.</p></div>
+    <div class="take"><div class="n">03 · the cheap defense</div><p>Quantization or K-LSB disarm the payload with almost no accuracy loss. Targeted beats aggressive.</p></div>
+    <div class="take"><div class="n">04 · the takeaway</div><p>Weights are an attack surface. Sanitize models you didn't train before you trust them.</p></div>
+  </div>
+</section>
+
+<div class="foot">
+  <b style="color:var(--ink)">Team 8 — Steganography in AI Model Weights</b><br>
+  Foundations of Cybersecurity · University of Pavia · Dept. of Electrical, Computer &amp; Biomedical Engineering<br>
+  Lorenzo Reale · Stavros Nikolaidis · Davide Amadei<br>
+  <span style="color:var(--signal)">Reproducible demo:</span> <a href="REPLACE_WITH_REPO_URL" id="repo-link">github.com/your-team/cybersec-class-project</a>
+  <div class="refs">
+    All payloads shown are harmless text — no malware is used or executed. Figures use measured results from our notebooks.<br>
+    Refs: [1] EvilModel, Wang et al. 2021 · [2] StegoNet, Liu et al. 2020 · [3] MaleficNet, Hitaj et al. 2022 · [4] Disarming Steganography in NN Models, Dubin 2023.
+  </div>
+</div>
+
+</main>
+
+<script>
+"use strict";
+/* =========================================================================
+   WEIGHT-SCOPE — interactive console
+   Numbers shown are measured results from the Team 8 demo notebooks.
+   ========================================================================= */
+const RM = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- 1. float32 bit strip (fully accurate via typed arrays) ---------- */
+(function bitStrip(){
+  const BASE = 0.0734;
+  const buf = new ArrayBuffer(4);
+  const f32 = new Float32Array(buf);
+  const u32 = new Uint32Array(buf);
+  const strip = document.getElementById('bitstrip');
+  const roVal = document.getElementById('ro-val');
+  const roDelta = document.getElementById('ro-delta');
+  const roHealth = document.getElementById('ro-health');
+  const roHealthLbl = document.getElementById('ro-health-lbl');
+  const hint = document.getElementById('anatomy-hint');
+
+  function zoneOf(i){            // i = overall bit index, 0=LSB..31=sign
+    if(i>=23) return 'z-crit';   // sign + exponent
+    if(i>=20) return 'z-warn';   // top mantissa bits (near breaking)
+    if(i>=16) return 'z-warn';   // warning zone
+    return 'z-safe';             // low mantissa — the hidden channel
+  }
+  function reset(){ f32[0]=BASE; render(); }
+  function render(){
+    const bits = u32[0]>>>0;
+    strip.innerHTML='';
+    for(let i=31;i>=0;i--){
+      const on = (bits>>>i)&1;
+      const d = document.createElement('div');
+      d.className = 'bit '+zoneOf(i)+(on?' one':'');
+      d.textContent = on?'1':'0';
+      d.title = 'bit '+i;
+      d.addEventListener('click',()=>{ u32[0]^=(1<<i)>>>0; render(); flashHint(i); });
+      strip.appendChild(d);
+    }
+    const v = f32[0];
+    roVal.textContent = (Number.isFinite(v)? v.toFixed(7) : String(v));
+    let rel = Math.abs((v-BASE)/(Math.abs(BASE)+1e-12));
+    if(!Number.isFinite(v)) rel = 1e9;
+    roDelta.textContent = Number.isFinite(v) ? (rel*100).toPrecision(3)+'%' : '∞ (broken)';
+    // health: linear in log10 between 1e-5 (100%) and 1 (0%)
+    let h;
+    if(rel<=1e-5) h=100; else if(rel>=1) h=0; else h=100*(1-(Math.log10(rel)+5)/5);
+    h=Math.max(0,Math.min(100,h));
+    roHealth.style.width=h.toFixed(0)+'%';
+    roHealthLbl.textContent='MODEL HEALTH · '+h.toFixed(0)+'%';
+    roHealth.style.filter = h<40 ? 'saturate(1.4) brightness(1.1)' : 'none';
+  }
+  function flashHint(i){
+    if(i<16) hint.innerHTML='Low mantissa bit flipped — value moved by a rounding error. <b>The model never notices.</b> This is where payloads hide.';
+    else if(i<23) hint.innerHTML='You touched the <b style="color:var(--amber)">warning zone</b> — the value shifts noticeably. Accuracy starts to slip here.';
+    else hint.innerHTML='You hit the <b style="color:var(--malware)">critical zone</b> (sign/exponent). The number explodes or flips — the model breaks.';
+  }
+  document.getElementById('bit-reset').addEventListener('click',reset);
+  reset();
+})();
+
+/* ---------- 2. LSB depth interactive (real measured numbers) ---------- */
+(function lsb(){
+  const DATA = { 1:{cap:'24.9 KB',capPct:33,acc:'94.60%',accPct:100,drift:'0.003%',driftPct:6,accClass:'good'},
+                 2:{cap:'49.7 KB',capPct:66,acc:'94.59%',accPct:99,drift:'0.05%',driftPct:14,accClass:'good'},
+                 3:{cap:'74.6 KB',capPct:100,acc:'88.04%',accPct:70,drift:'1.2%',driftPct:48,accClass:'bad'} };
+  const slider=document.getElementById('lsb-depth');
+  const dv=document.getElementById('lsb-depth-val');
+  const cap=document.getElementById('lsb-cap'), capBar=document.getElementById('lsb-cap-bar');
+  const acc=document.getElementById('lsb-acc'), accBar=document.getElementById('lsb-acc-bar');
+  const drift=document.getElementById('lsb-drift'), driftBar=document.getElementById('lsb-drift-bar');
+  const verdict=document.getElementById('lsb-verdict');
+
+  // hex dump: clean weights with low byte overwritten by malware
+  const hex=document.getElementById('lsb-hex');
+  function buildHex(depth){
+    const mal=['de','ad','be','ef','48','69','21','6d','61','6c','77','61','72','65'];
+    let html='', mi=0;
+    for(let row=0;row<3;row++){
+      html+='<span class="addr">0x'+(0x4000+row*16).toString(16)+'</span>  ';
+      for(let b=0;b<8;b++){
+        // each weight = 4 bytes big-endian; overwrite the lowest `depth` bytes
+        const hi=['3d','94','a1','c7','2f','88','40','b2'][b%8];
+        html+='<span class="cleanb">'+hi+'</span>';
+        for(let k=0;k<3;k++){
+          if(k>=3-depth){ html+='<span class="mal">'+mal[mi++%mal.length]+'</span>'; }
+          else html+='<span class="cleanb">'+['00','3f','7a','1c'][(b+k)%4]+'</span>';
+        }
+        html+=' ';
+      }
+      html+='\n';
+    }
+    hex.innerHTML=html;
+  }
+  function render(){
+    const d=+slider.value, o=DATA[d];
+    dv.textContent=d;
+    cap.textContent=o.cap; capBar.style.width=o.capPct+'%';
+    acc.textContent=o.acc; accBar.style.width=o.accPct+'%';
+    acc.className='mv mono '+o.accClass; accBar.className=o.accClass;
+    drift.textContent=o.drift; driftBar.style.width=o.driftPct+'%';
+    driftBar.className = o.driftPct>30?'bad':'good';
+    drift.className='mv mono '+(o.driftPct>30?'bad':'good');
+    if(d===3) verdict.innerHTML='At <b class="no" style="color:var(--malware)">3 bytes/weight</b> you reach into the exponent of every weight — 74.6&nbsp;KB stored, but accuracy falls off the cliff to <b style="color:var(--malware)">88.04%</b>. This is the capacity-vs-fidelity limit.';
+    else if(d===2) verdict.innerHTML='At <b class="ok">2 bytes/weight</b>: 49.7&nbsp;KB and accuracy still <b style="color:var(--signal)">94.59%</b> — essentially free. One more byte changes everything.';
+    else verdict.innerHTML='At <b class="ok">1 byte/weight</b>, 25,450 weights hold ~24.9&nbsp;KB and accuracy never moves. Payload <b>length is free</b> — the cliff only appears when you write <b>deeper</b> into each weight.';
+    buildHex(d);
+  }
+  slider.addEventListener('input',render);
+  render();
+})();
+
+/* ---------- 3. value-mapping payload vs index map ---------- */
+(function vmap(){
+  const payload=document.getElementById('vm-payload');
+  const map=document.getElementById('vm-map');
+  const bytes=['48','69','64','64','65','6e','20','6d','61','6c','77','61','72','65','21','00'];
+  let p='', m='';
+  for(let i=0;i<bytes.length;i++){
+    p+='<span class="mal">'+bytes[i]+'</span> ';
+    // each byte maps to a 2-byte weight index (hence ~2× payload)
+    const idx=(1000+i*613)%25450;
+    const hx=idx.toString(16).padStart(4,'0');
+    m+='<span class="cleanb">'+hx.slice(0,2)+'</span><span class="cleanb">'+hx.slice(2)+'</span> ';
+    if((i+1)%8===0){ p+='\n'; m+='\n'; }
+  }
+  payload.innerHTML=p; map.innerHTML=m;
+})();
+
+/* ---------- 4. MaleficNet robustness toggles ---------- */
+(function mnet(){
+  const wrap=document.getElementById('mnet-robust');
+  const verdict=document.getElementById('mnet-verdict');
+  const txt={ prune:'Pruned 20% of weights — accuracy held ≈93%. LDPC repaired the despread signal: malware recovered <span class="ok">intact (BER 0)</span>.',
+              noise:'Injected Gaussian noise — accuracy ≈88%. Raw bits noisy, but error-correction cleaned them: malware <span class="ok">intact (BER 0)</span>.',
+              fp16:'Cast to fp16 — accuracy ≈93%. The signal rode through the rounding: malware <span class="ok">intact (BER 0)</span>.',
+              int8:'Quantized to int8 — accuracy ≈93%. Still recovered: malware <span class="ok">intact (BER 0)</span>.' };
+  wrap.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      b.classList.toggle('hit');
+      const op=b.dataset.op;
+      if(b.classList.contains('hit')) verdict.innerHTML=txt[op];
+      else verdict.innerHTML='Apply an attack above — LDPC repairs the signal and the malware comes back <span class="ok">intact</span>.';
+    });
+  });
+})();
+
+/* ---------- 5. sanitizer (defender) ---------- */
+(function sanitize(){
+  const METH={
+    klsb:{acc:'96.6%',accPct:96,accClass:'good',ber:'42%',berPct:42,berClass:'warnc',
+          mal:'scrambled',malClass:'good',wm:'A I 4 S S',wmClass:'',
+          verdict:'<b class="ok">K-LSB (FLP-10)</b>: randomize only the lowest 10 bits. Accuracy stays <b class="ok">96.6%</b>, but 42% of the hidden low bits are flipped — the channel is scrambled at almost <b class="ok">no cost</b>. The sweet spot.'},
+    full:{acc:'87%',accPct:72,accClass:'bad',ber:'50%',berPct:50,berClass:'bad',
+          mal:'destroyed',malClass:'good',wm:'· · · · ·',wmClass:'scrambled',
+          verdict:'<b class="mid">Full-LSB (FLP-23)</b>: randomize <b>all</b> mantissa bits. ~50% of LSBs flipped, malware gone — but accuracy craters to <b class="no">87%</b> (the literature reports up to 70% drops on big models). Effective but <b class="no">too aggressive</b>.'},
+    int8:{acc:'96.5%',accPct:96,accClass:'good',ber:'~45%',berPct:45,berClass:'warnc',
+          mal:'corrupted',malClass:'good',wm:'A H 4 S S',wmClass:'scrambled',
+          verdict:'<b class="ok">Quantization (int8)</b>: float32→int8→back. Accuracy <b class="ok">96.5%</b>, and rounding silently corrupts the hidden data — the watermark decodes as <b class="mid">"AH4SS"</b> instead of "AI4SS". <b class="ok">Best of both worlds.</b>'}
+  };
+  let cur='klsb', ran=false;
+  const sel=document.getElementById('san-select');
+  const acc=document.getElementById('san-acc'), accBar=document.getElementById('san-acc-bar');
+  const ber=document.getElementById('san-ber'), berBar=document.getElementById('san-ber-bar');
+  const mal=document.getElementById('san-mal');
+  const wm=document.getElementById('san-watermark');
+  const verdict=document.getElementById('san-verdict');
+
+  sel.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    sel.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); cur=b.dataset.m;
+  }));
+  function reInfect(){
+    ran=false;
+    acc.textContent='96.6%'; acc.className='mv mono good'; accBar.style.width='96%'; accBar.className='good';
+    ber.textContent='0%'; ber.className='mv mono good'; berBar.style.width='0%'; berBar.className='good';
+    mal.textContent='embedded'; mal.className='mv mono bad'; mal.style.fontSize='20px';
+    wm.textContent='A I 4 S S'; wm.className='hexdump';
+    verdict.innerHTML='Model re-infected with watermark <b>"AI4SS"</b>. Choose a sanitizer and press <b class="ok">run</b>.';
+  }
+  function run(){
+    const o=METH[cur]; ran=true;
+    acc.textContent=o.acc; acc.className='mv mono '+o.accClass; accBar.style.width=o.accPct+'%'; accBar.className=o.accClass;
+    ber.textContent=o.ber; ber.className='mv mono '+o.berClass; berBar.style.width=o.berPct+'%'; berBar.className=o.berClass;
+    mal.textContent=o.mal; mal.className='mv mono good'; mal.style.fontSize='18px';
+    wm.textContent=o.wm; wm.className='hexdump '+(o.wmClass?'':'');
+    wm.style.color = o.wmClass? 'var(--amber)':'var(--signal-deep)';
+    verdict.innerHTML=o.verdict;
+  }
+  document.getElementById('san-run').addEventListener('click',run);
+  document.getElementById('san-reset').addEventListener('click',reInfect);
+})();
+
+/* ---------- 6. reveal-on-scroll ---------- */
+(function reveal(){
+  const els=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){els.forEach(e=>e.classList.add('in'));return;}
+  const io=new IntersectionObserver((ent)=>{
+    ent.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+  },{threshold:.15});
+  els.forEach(e=>io.observe(e));
+})();
+
+/* ---------- 7. section tracking: nav + status bar + 3D scene state ---------- */
+(function sectionState(){
+  const navlinks=[...document.querySelectorAll('nav.console a')];
+  const bar=document.getElementById('statusbar');
+  const stAcc=document.getElementById('st-acc'), stMal=document.getElementById('st-mal');
+  const statusBySection={
+    hero:{acc:'94.60%',mal:'none',inf:false},
+    anatomy:{acc:'94.60%',mal:'none',inf:false},
+    capacity:{acc:'94.60%',mal:'none',inf:false},
+    lsb:{acc:'94.60%',mal:'LSB',inf:true},
+    valuemap:{acc:'94.60%',mal:'value-map',inf:true},
+    maleficnet:{acc:'92.76%',mal:'MaleficNet',inf:true},
+    compare:{acc:'92.76%',mal:'MaleficNet',inf:true},
+    defense:{acc:'96.5%',mal:'disarming…',inf:true},
+    outro:{acc:'94.60%',mal:'cleared',inf:false}
+  };
+  const secs=[...document.querySelectorAll('section[id]')];
+  const io=new IntersectionObserver((ent)=>{
+    ent.forEach(e=>{
+      if(e.isIntersecting){
+        const id=e.target.id;
+        navlinks.forEach(a=>a.classList.toggle('on',a.dataset.s===id));
+        const s=statusBySection[id]; if(s){ stAcc.textContent=s.acc; stMal.textContent=s.mal; bar.classList.toggle('infected',s.inf); }
+      }
+    });
+  },{threshold:.5});
+  secs.forEach(s=>io.observe(s));
+})();
+
+/* ---------- 8. neural-net diagrams (embedding + capacity only) ---------- */
+(function nets(){
+  const NS='http://www.w3.org/2000/svg';
+  const RMq=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const T={};
+  const clr=id=>{(T[id]||[]).forEach(clearTimeout);T[id]=[];};
+  const at=(id,fn,ms)=>{(T[id]=T[id]||[]).push(setTimeout(fn,RMq?0:ms));};
+  const N={};
+
+  // build a fully-connected net SVG; returns {svg, edges:[{el,mx,my}]}
+  function fc(host,layers){
+    const w=440,h=200,pad=46;
+    const svg=document.createElementNS(NS,'svg');
+    svg.setAttribute('viewBox','0 0 '+w+' '+h); svg.setAttribute('class','fcnet');
+    const cols=layers.length;
+    const xcol=i=> cols===1? w/2 : pad+i*((w-2*pad)/(cols-1));
+    const pts=layers.map((n,i)=>{const a=[];for(let j=0;j<n;j++)a.push({x:xcol(i),y:h*(j+1)/(n+1)});return a;});
+    const eg=document.createElementNS(NS,'g'); svg.appendChild(eg);
+    const edges=[];
+    for(let i=0;i<cols-1;i++) pts[i].forEach(a=>pts[i+1].forEach(b=>{
+      const ln=document.createElementNS(NS,'line');
+      ln.setAttribute('x1',a.x);ln.setAttribute('y1',a.y);ln.setAttribute('x2',b.x);ln.setAttribute('y2',b.y);
+      ln.setAttribute('class','edge'); eg.appendChild(ln);
+      edges.push({el:ln,mx:(a.x+b.x)/2,my:(a.y+b.y)/2});
+    }));
+    const ng=document.createElementNS(NS,'g'); svg.appendChild(ng);
+    pts.forEach(col=>col.forEach(p=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('r',7);c.setAttribute('class','node');ng.appendChild(c);}));
+    host.appendChild(svg);
+    return {svg,edges};
+  }
+
+  // convolution: 5x5 input grid + one reused 3x3 kernel (9 weights)
+  function conv(host){
+    if(!host)return;
+    const w=440,h=200,cs=28,ox=26,oy=24;
+    const svg=document.createElementNS(NS,'svg');
+    svg.setAttribute('viewBox','0 0 '+w+' '+h); svg.setAttribute('class','convnet');
+    for(let r=0;r<5;r++)for(let c=0;c<5;c++){const rc=document.createElementNS(NS,'rect');rc.setAttribute('x',ox+c*cs);rc.setAttribute('y',oy+r*cs);rc.setAttribute('width',cs-5);rc.setAttribute('height',cs-5);rc.setAttribute('rx',4);rc.setAttribute('class','cell');svg.appendChild(rc);}
+    const ghost=(c,r)=>{const g=document.createElementNS(NS,'rect');g.setAttribute('x',ox+c*cs-3);g.setAttribute('y',oy+r*cs-3);g.setAttribute('width',cs*3);g.setAttribute('height',cs*3);g.setAttribute('rx',6);g.setAttribute('class','kernel ghost');svg.appendChild(g);};
+    ghost(2,0);ghost(1,2);
+    const k=document.createElementNS(NS,'rect');k.setAttribute('x',ox-3);k.setAttribute('y',oy-3);k.setAttribute('width',cs*3);k.setAttribute('height',cs*3);k.setAttribute('rx',6);k.setAttribute('class','kernel');svg.appendChild(k);
+    for(let r=0;r<3;r++)for(let c=0;c<3;c++){const d=document.createElementNS(NS,'circle');d.setAttribute('cx',ox+c*cs+(cs-5)/2);d.setAttribute('cy',oy+r*cs+(cs-5)/2);d.setAttribute('r',3.2);d.setAttribute('class','kw');svg.appendChild(d);}
+    const on={x:392,y:92};
+    [[ox+cs,oy+cs],[ox+cs*2,oy+cs],[ox+cs,oy+cs*2]].forEach(p=>{const l=document.createElementNS(NS,'line');l.setAttribute('x1',p[0]);l.setAttribute('y1',p[1]);l.setAttribute('x2',on.x);l.setAttribute('y2',on.y);l.setAttribute('class','clink');svg.appendChild(l);});
+    const oc=document.createElementNS(NS,'circle');oc.setAttribute('cx',on.x);oc.setAttribute('cy',on.y);oc.setAttribute('r',9);oc.setAttribute('class','outnode');svg.appendChild(oc);
+    host.appendChild(svg);
+  }
+
+  function mount(id,layers){const h=document.getElementById(id);if(h)N[id]=fc(h,layers);}
+  // section 02 — capacity
+  const capfc=document.getElementById('net-cap-fc');
+  if(capfc){const o=fc(capfc,[6,5]); o.edges.forEach(e=>e.el.classList.add('on'));}
+  conv(document.getElementById('net-cap-cv'));
+  // embedding methods — FC only
+  mount('net-lsb',[5,4,3]);
+  mount('net-valuemap',[5,4,3]);
+  mount('net-maleficnet',[5,4,3]);
+
+  function resetNet(id){clr(id);const o=N[id];if(!o)return;o.edges.forEach(e=>e.el.classList.remove('mal','haze','scan'));o.svg.querySelectorAll('.match').forEach(m=>m.remove());}
+  function mark(o,e){const c=document.createElementNS(NS,'circle');c.setAttribute('cx',e.mx);c.setAttribute('cy',e.my);c.setAttribute('r',6);c.setAttribute('class','match');o.svg.appendChild(c);}
+
+  const plays={
+    // LSB: a contiguous run of weights overwritten, one by one
+    'net-lsb':id=>{resetNet(id);const o=N[id];const k=Math.min(8,o.edges.length);for(let i=0;i<k;i++){const e=o.edges[i];at(id,()=>e.el.classList.add('mal'),120*i);}},
+    // value-map: sweep (search) then ring the matches; weights stay teal
+    'net-valuemap':id=>{resetNet(id);const o=N[id];o.edges.forEach((e,i)=>{at(id,()=>e.el.classList.add('scan'),26*i);at(id,()=>e.el.classList.remove('scan'),26*i+240);});const picks=[2,7,11,15,20,26].filter(x=>x<o.edges.length);picks.forEach((p,i)=>at(id,()=>mark(o,o.edges[p]),26*o.edges.length+150*i));},
+    // MaleficNet: faint red haze across every weight
+    'net-maleficnet':id=>{resetNet(id);const o=N[id];o.edges.forEach((e,i)=>at(id,()=>e.el.classList.add('haze'),35*i));}
+  };
+
+  const seen={};
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(ent=>ent.forEach(e=>{if(e.isIntersecting){const id=e.target.id;if(plays[id]&&!seen[id]){seen[id]=true;plays[id](id);}}}),{threshold:.45});
+    ['net-lsb','net-valuemap','net-maleficnet'].forEach(id=>{const el=document.getElementById(id);if(el)io.observe(el);});
+  }else{Object.keys(plays).forEach(id=>plays[id](id));}
+
+  document.querySelectorAll('[data-replay]').forEach(b=>b.addEventListener('click',()=>{const id='net-'+b.dataset.replay;plays[id]&&plays[id](id);}));
+})();
+</script>
+</body>
+</html>
